@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<!-- build.py makes index.html from this file: edit page.html, not index.html. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyglot 8-bit: ZX Spectrum, MSX, Z88, PICO-8 and TIC-80 fonts with Cyrillic and extended Latin</title>
+<meta name="description" content="Free pixel fonts of the ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 with Cyrillic and extended Latin glyphs: Russian, Ukrainian, Kazakh, Polish, Turkish and more. PNG sheets, WOFF2, TTF, BDF and raw 8×8 bitmaps in CP1251, KOI8-R, CP866 and other code pages.">
+<link rel="canonical" href="https://pixelmatter.org/fonts/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pixelmatter.org/fonts/">
+<meta property="og:title" content="Polyglot 8-bit: classic 8-bit fonts with Cyrillic and extended Latin">
+<meta property="og:description" content="ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 fonts that speak more languages. PNG, WOFF2, TTF, BDF and raw 8×8 bitmaps.">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "CreativeWork", "name": "Polyglot 8-bit",
+ "description": "Pixel fonts of the ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 with Cyrillic and extended Latin glyphs, as PNG sheets, WOFF2, TTF, BDF and raw 8×8 bitmaps.",
+ "url": "https://pixelmatter.org/fonts/", "codeRepository": "https://github.com/Pixel-Matter/polyglot-8bit-fonts",
+ "publisher": {"@type": "Organization", "name": "Pixel Matter", "url": "https://pixelmatter.org/"},
+ "keywords": "ZX Spectrum font, MSX font, PICO-8 font, TIC-80 font, Cambridge Z88 font, Cyrillic pixel font, bitmap font, 8x8 font, CP1251, KOI8-R, CP866"}
+</script>
+<style>
+@font-face { font-family: "ZX Spectrum"; font-display: swap; src: url(zx-spectrum/zx-spectrum.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-display: swap; src: url(zx-spectrum/zx-spectrum-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-style: italic; font-display: swap; src: url(zx-spectrum/zx-spectrum-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-style: italic; font-display: swap; src: url(zx-spectrum/zx-spectrum-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-style: italic; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-style: italic; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "MSX"; font-display: swap; src: url(msx/msx.woff2) format("woff2"); }
+@font-face { font-family: "Cambridge Z88"; font-weight: bold; font-display: swap; src: url(cambridge-z88/cambridge-z88.woff2) format("woff2"); }
+@font-face { font-family: "PICO-8"; font-display: swap; src: url(pico-8/pico-8.woff2) format("woff2"); }
+@font-face { font-family: "TIC-80"; font-weight: bold; font-display: swap; src: url(tic-80/tic-80.woff2) format("woff2"); }
+:root {
+    --paper: #0c0c14; --panel: #15151f; --ink: #d7d7d7; --dim: #8c8ca0; --line: #2a2a3a;
+    --cyan: #00d7d7; --yellow: #ffff00; --px: 2;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; }
+body { margin: 0 auto; max-width: 1056px; padding: 0 24px 64px; font: 16px/1.6 system-ui, sans-serif; }
+a { color: var(--cyan); }
+a:hover { color: var(--yellow); }
+h1, h2, nav, .size, .files, dt, footer {
+    font-family: "ZX Spectrum", monospace; font-weight: normal; -webkit-font-smoothing: none;
+}
+header { padding: 56px 0 8px; }
+/* The Spectrum's four stripes. */
+header::before {
+    content: ""; display: block; width: 128px; height: 16px; margin-bottom: 32px;
+    background: linear-gradient(90deg, #d70000 25%, #d7d700 0 50%, #00d700 0 75%, #00d7d7 0);
+}
+h1 { font-size: 48px; line-height: 56px; margin: 0 0 8px; color: #fff; }
+h1 small { display: block; font-size: 16px; line-height: 24px; color: var(--yellow); }
+.lead { max-width: 44em; font-size: 18px; }
+h2 { font-size: 16px; line-height: 24px; margin: 0 0 8px; color: #fff; }
+nav { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center;
+      padding: 12px 0; background: var(--paper); border-bottom: 2px solid var(--line); font-size: 16px; }
+nav a { text-decoration: none; }
+.size { margin-left: auto; color: var(--dim); }
+.size button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0 4px; cursor: pointer; }
+.size button[aria-pressed="true"] { color: var(--paper); background: var(--yellow); }
+section { padding: 48px 0 0; scroll-margin-top: 48px; }
+.font h2 { font-family: inherit; font-weight: bold; }
+.about, .license, .note { font-family: system-ui, sans-serif; color: var(--dim); margin: 0 0 16px; max-width: 44em; }
+.sample { font-size: calc(var(--px) * 8px); line-height: 1.5; margin: 0 0 24px; padding: 24px; color: #fff;
+          background: var(--panel); border-left: 4px solid var(--cyan); outline: 0; overflow-wrap: anywhere;
+          -webkit-font-smoothing: none; }
+.sample:focus { border-left-color: var(--yellow); }
+.sheets { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+.sheets img { display: block; image-rendering: pixelated; filter: invert(1); max-width: 100%; height: auto; }
+.files { border-collapse: collapse; font-size: 16px; margin-bottom: 8px; }
+.files th { text-align: left; font-weight: normal; color: var(--dim); padding: 2px 24px 2px 0; }
+.files a { margin-right: 16px; }
+dl { margin: 16px 0; }
+dt { color: var(--yellow); font-size: 16px; }
+dd { margin: 0 0 16px; font: 16px/24px "ZX Spectrum 6x8", monospace; -webkit-font-smoothing: none; color: #fff; }
+table.plain { border-collapse: collapse; }
+table.plain th, table.plain td { text-align: left; padding: 6px 24px 6px 0; border-bottom: 1px solid var(--line);
+                                 vertical-align: top; }
+code { font: 16px "ZX Spectrum 6x8", monospace; color: #fff; -webkit-font-smoothing: none; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--dim); font-size: 16px; }
+@media (max-width: 640px) {
+    h1 { font-size: 32px; line-height: 40px; }
+    .size { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Polyglot 8-bit <small>Classic 8-bit fonts that speak more languages</small></h1>
+  <p class="lead">The typefaces of the ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 came with ASCII and little
+  else. These are the same pixel fonts with <strong>Cyrillic and extended Latin</strong> glyphs in each font's own
+  hand: 320 characters for Russian, Ukrainian, Belarusian, Kazakh, Tatar, Uzbek, Polish, Turkish, Serbian and
+  Western European languages. Free to use, as PNG sheets, web fonts, TrueType, BDF and raw 8×8 bitmaps.</p>
+  <p><a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts">Source on GitHub</a> ·
+  <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/archive/refs/heads/main.zip">Download everything (ZIP)</a></p>
+</header>
+<nav aria-label="Fonts">
+  <a href="#zx-spectrum">ZX Spectrum</a><a href="#zx-spectrum-6x8">ZX Spectrum 6x8</a><a href="#msx">MSX</a><a href="#cambridge-z88">Cambridge Z88</a><a href="#pico-8">PICO-8</a><a href="#tic-80">TIC-80</a><a href="#languages">Languages</a><a href="#formats">Formats</a>
+  <span class="size">Size <button aria-pressed="false">1</button><button aria-pressed="true">2</button><button
+  aria-pressed="false">3</button><button aria-pressed="false">4</button>×</span>
+</nav>
+<main>
+<p class="note" style="margin-top: 24px">Click a sample to type your own text.</p>
+
+<section class="font" id="zx-spectrum" style="font-family: 'ZX Spectrum', monospace">
+  <h2>ZX Spectrum font with Cyrillic and extended Latin</h2>
+  <p class="about">The Sinclair ZX Spectrum's ROM typeface, 8×8. The Cyrillic and the accented Latin are drawn by hand, with a bold sheet of their own.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="zx-spectrum/zx-spectrum.png"><img src="zx-spectrum/zx-spectrum.png" width="256" height="320" loading="lazy" alt="ZX Spectrum Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a><a href="zx-spectrum/zx-spectrum-bold.png"><img src="zx-spectrum/zx-spectrum-bold.png" width="256" height="320" loading="lazy" alt="ZX Spectrum Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Regular</th><td><a href="zx-spectrum/zx-spectrum.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum.bdf" download>BDF</a> <a href="zx-spectrum/zx-spectrum.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum/raw">BIN and C</a></td></tr><tr><th>Bold</th><td><a href="zx-spectrum/zx-spectrum-bold.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-bold.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-bold.bdf" download>BDF</a> <a href="zx-spectrum/zx-spectrum-bold.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum/raw">BIN and C</a></td></tr><tr><th>Italic</th><td><a href="zx-spectrum/zx-spectrum-italic.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-italic.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-italic.bdf" download>BDF</a></td></tr><tr><th>Bold Italic</th><td><a href="zx-spectrum/zx-spectrum-bold-italic.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-bold-italic.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-bold-italic.bdf" download>BDF</a></td></tr></table>
+  <p class="license">8×8 cell · 4 faces · License: <a href="zx-spectrum/LICENSE.txt">GPL-3.0-or-later</a></p>
+</section>
+<section class="font" id="zx-spectrum-6x8" style="font-family: 'ZX Spectrum 6x8', monospace">
+  <h2>ZX Spectrum 6x8 font with Cyrillic and extended Latin</h2>
+  <p class="about">The Spectrum's typeface redrawn by hand into a 6×8 cell, for 42 columns on its screen instead of 32.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="zx-spectrum-6x8/zx-spectrum-6x8.png"><img src="zx-spectrum-6x8/zx-spectrum-6x8.png" width="192" height="320" loading="lazy" alt="ZX Spectrum 6x8 Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.png"><img src="zx-spectrum-6x8/zx-spectrum-6x8-bold.png" width="192" height="320" loading="lazy" alt="ZX Spectrum 6x8 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Regular</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.bdf" download>BDF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum-6x8/raw">BIN and C</a></td></tr><tr><th>Bold</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.bdf" download>BDF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum-6x8/raw">BIN and C</a></td></tr><tr><th>Italic</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.bdf" download>BDF</a></td></tr><tr><th>Bold Italic</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.bdf" download>BDF</a></td></tr></table>
+  <p class="license">6×8 cell · 4 faces · License: <a href="zx-spectrum-6x8/LICENSE.txt">GPL-3.0-or-later</a></p>
+</section>
+<section class="font" id="msx" style="font-family: 'MSX', monospace">
+  <h2>MSX font with Cyrillic and extended Latin</h2>
+  <p class="about">The MSX computers' 6×8 typeface, with the Cyrillic of the Russian MSX and the letters it lacked.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="msx/msx.png"><img src="msx/msx.png" width="192" height="320" loading="lazy" alt="MSX Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Regular</th><td><a href="msx/msx.woff2" download>WOFF2</a> <a href="msx/msx.ttf" download>TTF</a> <a href="msx/msx.bdf" download>BDF</a> <a href="msx/msx.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/msx/raw">BIN and C</a></td></tr></table>
+  <p class="license">6×8 cell · 1 face · License: <a href="msx/LICENSE.txt">GPL-3.0-or-later</a></p>
+</section>
+<section class="font" id="cambridge-z88" style="font-family: 'Cambridge Z88', monospace">
+  <h2>Cambridge Z88 font with Cyrillic and extended Latin</h2>
+  <p class="about">The Cambridge Z88 portable's 6×8 typeface, which had ASCII alone. The rest is made in its heights and weight.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="cambridge-z88/cambridge-z88.png"><img src="cambridge-z88/cambridge-z88.png" width="192" height="320" loading="lazy" alt="Cambridge Z88 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Bold</th><td><a href="cambridge-z88/cambridge-z88.woff2" download>WOFF2</a> <a href="cambridge-z88/cambridge-z88.ttf" download>TTF</a> <a href="cambridge-z88/cambridge-z88.bdf" download>BDF</a> <a href="cambridge-z88/cambridge-z88.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/cambridge-z88/raw">BIN and C</a></td></tr></table>
+  <p class="license">6×8 cell · 1 face · License: <a href="cambridge-z88/LICENSE.txt">GPL-3.0-or-later</a></p>
+</section>
+<section class="font" id="pico-8" style="font-family: 'PICO-8', monospace">
+  <h2>PICO-8 font with Cyrillic and extended Latin</h2>
+  <p class="about">The PICO-8 fantasy console's 4×6 font, with Cyrillic drawn by hand in its three columns and small capitals for lowercase.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="pico-8/pico-8.png"><img src="pico-8/pico-8.png" width="128" height="320" loading="lazy" alt="PICO-8 Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Regular</th><td><a href="pico-8/pico-8.woff2" download>WOFF2</a> <a href="pico-8/pico-8.ttf" download>TTF</a> <a href="pico-8/pico-8.bdf" download>BDF</a> <a href="pico-8/pico-8.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/pico-8/raw">BIN and C</a></td></tr></table>
+  <p class="license">4×8 cell · 1 face · License: <a href="pico-8/LICENSE.txt">CC0-1.0</a></p>
+</section>
+<section class="font" id="tic-80" style="font-family: 'TIC-80', monospace">
+  <h2>TIC-80 font with Cyrillic and extended Latin</h2>
+  <p class="about">The TIC-80 fantasy computer's 6×8 font, which had ASCII alone, with extended Latin and Cyrillic.</p>
+  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <div class="sheets"><a href="tic-80/tic-80.png"><img src="tic-80/tic-80.png" width="192" height="320" loading="lazy" alt="TIC-80 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
+  <table class="files"><tr><th>Bold</th><td><a href="tic-80/tic-80.woff2" download>WOFF2</a> <a href="tic-80/tic-80.ttf" download>TTF</a> <a href="tic-80/tic-80.bdf" download>BDF</a> <a href="tic-80/tic-80.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/tic-80/raw">BIN and C</a></td></tr></table>
+  <p class="license">6×8 cell · 1 face · License: <a href="tic-80/LICENSE.txt">MIT</a></p>
+</section>
+
+<section id="languages">
+  <h2>Languages</h2>
+  <p class="note">Every font has the same 320 characters, so each covers the same languages. The letters of
+  Kyrgyz, Mongolian, Italian, Dutch, Finnish, Estonian, Albanian, Catalan are there too.</p>
+  <dl><dt>Russian</dt><dd lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»</dd><dt>Ukrainian</dt><dd lang="uk">Чуєш їх, доцю, га? Кумедна ж ти, прощайся без ґольфів!</dd><dt>Belarusian</dt><dd lang="be">У Іўі худы жвавы чорт у зялёнай камізэльцы пабег пад&#x27;есці фаршу з юшкай.</dd><dt>Bulgarian</dt><dd lang="bg">Ах, чудна българска земьо, полюшвай цъфтящи жита.</dd><dt>Serbian</dt><dd lang="sr">Љубазни фењерџија чађавог лица хоће да ми покаже штос.</dd><dt>Macedonian</dt><dd lang="mk">Ѕидарски пејзаж: шугав билмез со чудење џвака ќофте и кељ на туѓ цех.</dd><dt>Kazakh</dt><dd lang="kk">Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді. Әң, өң, үн, һәм</dd><dt>Tatar</dt><dd lang="tt">Барлык кешеләр дә азат һәм үз абруйлары һәм хокуклары ягыннан тигез булып туалар. Җәй, өч, ңү</dd><dt>Uzbek</dt><dd lang="uz">Барча одамлар эркин, қадр-қиммат ва ҳуқуқларда тенг бўлиб туғиладилар.</dd><dt>Polish</dt><dd lang="pl">Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.</dd><dt>Serbian, Croatian, Bosnian and Slovene</dt><dd lang="hr">Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos.</dd><dt>Turkish</dt><dd lang="tr">Pijamalı hasta yağız şoföre çabucak güvendi. IĞDIR, İZMİR</dd><dt>German</dt><dd lang="de">Falsches Üben von Xylophonmusik quält jeden größeren Zwerg.</dd><dt>French</dt><dd lang="fr">Zut ! Je crois que le chien Sambuca préfère le whisky revigorant au doux porto.</dd><dt>Spanish</dt><dd lang="es">El veloz murciélago hindú comía feliz cardillo y kiwi. ¡La cigüeña tocaba el saxofón!</dd><dt>Portuguese</dt><dd lang="pt">À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e vovó põe açúcar no chá.</dd><dt>Swedish, Danish and Norwegian</dt><dd lang="sv">Flygande bäckasiner söka hwila på mjuka tuvor. Blåbærsyltetøy, æble.</dd><dt>English</dt><dd lang="en">The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</dd></dl>
+  <p class="note">Not covered: Czech, Slovak, Hungarian, Romanian, Icelandic, Baltic languages, Greek, and French's
+  œ. The <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts#the-sheets">README</a> has the whole
+  character table.</p>
+</section>
+
+<section id="formats">
+  <h2>Formats</h2>
+  <table class="plain">
+    <tr><th>PNG</th><td>The sheet each font is drawn in and built from: a pixel for a pixel, 16 characters to a row,
+    cells 8 pixels high. Edit it in any pixel editor, or slice it for a game's sprite font.</td></tr>
+    <tr><th>WOFF2</th><td>Web fonts. Set them at a multiple of 8 px to keep the pixels square.</td></tr>
+    <tr><th>TTF</th><td>TrueType with square outlines, for desktop apps, editors and game engines.</td></tr>
+    <tr><th>BDF</th><td>The open bitmap font format, for X11, embedded display libraries and bitmap font tools.</td></tr>
+    <tr><th>BIN and C</th><td>Raw bitmaps for retro and embedded code: 8 bytes a glyph, a row a byte from the top,
+    the high bit leftmost. Each upright face comes in the sheet's order and as 256 glyphs in each of these code
+    pages: Windows-1251, KOI8-R, KOI8-U, CP866, CP1125, CP855, ISO 8859-5, Mac OS Cyrillic, KZ-1048, PT154, Windows-1252, ISO 8859-1, ISO 8859-15, CP437, CP850, Windows-1250, ISO 8859-2, CP852, Windows-1254, ISO 8859-9, CP857. The first 768 bytes of a ZX Spectrum <code>.sheet.bin</code> are a Spectrum character
+    set, ready for <code>CHARS</code>.
+    <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/blob/main/COVERAGE.md">What each code page
+    lacks</a>.</td></tr>
+  </table>
+</section>
+
+<section id="license">
+  <h2>License</h2>
+  <p class="note">Each font keeps the license of the typeface it extends, and its added glyphs have the same one:
+  the ZX Spectrum, MSX and Cambridge Z88 fonts are GPL-3.0-or-later, PICO-8's is CC0-1.0 and TIC-80's is MIT. Each
+  font's folder has its license's text. The build script is MIT.</p>
+</section>
+</main>
+<footer>
+  Polyglot 8-bit by <a href="https://pixelmatter.org/">Pixel Matter</a>. Drawn for
+  <a href="https://pixelmatter.org/krendel/">Krendel</a>, a chiptune live-coding page for the AY-3-8910.
+</footer>
+<script>
+for (const button of document.querySelectorAll(".size button")) {
+    button.onclick = () => {
+        document.documentElement.style.setProperty("--px", button.textContent);
+        for (const other of document.querySelectorAll(".size button")) other.ariaPressed = other === button;
+    };
+}
+</script>
+</body>
+</html>
