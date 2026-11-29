@@ -13,14 +13,22 @@
 
 ```
 
-## [Pixel Matter µZX](https://github.com/Pixel-Matter/uZX)
+## [Pixel Matter µZX Player](/uZX/)
 
-![µZX Player](https://github.com/Pixel-Matter/uZX/raw/main/docs/uzx-player.gif)
+A player for AY-3-8910/YM2149 chiptunes — PSG, TAYM and ZX Spectrum tracker modules — that shows each channel's notes and scopes as it plays. macOS; Windows and Linux previews.
 
-A modern DAW-style PC-based music composition suite for creating chiptune music on platforms using the AY-3-8910/YM2149 sound chips (ZX Spectrum, Amstrad CPC, MSX, Atari ST, and others). Features real-time chip emulation, MIDI-to-PSG conversion, and support for different musical tuning systems.
+<!-- ![µZX Player](https://github.com/Pixel-Matter/uZX/raw/main/docs/uzx-player.gif) -->
 
-- **µZX Studio** — full-featured PSG music editor with timeline, instruments, and effects. Includes µZX Tuning.
-- **µZX Player** — lightweight playback for `.uzx` projects and `.psg` files
-- **µZX Tuning** — standalone tuning table editor for exploring chip tuning systems. (Included in µZX Studio as a built-in tool)
+[Learn more](/uZX/).
 
-[Learn more](https://github.com/Pixel-Matter/uZX#readme).
+## [AYMAX](/aymax/)
+
+ZX Spectrum 128 engine for playing AY/YM chiptune with timer tricks fx.
+
+[Learn more](/aymax/).
+
+## [Polyglot 8-bit fonts](/fonts/)
+
+Classic 8-bit fonts that speak more languages: the typefaces of the ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 with Cyrillic and extended Latin glyphs in each font's own hand. Every font has the same 320 characters, for Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian, Kazakh, Tatar, Uzbek, Polish, Turkish and Western European languages.
+
+[Learn more](/fonts/).

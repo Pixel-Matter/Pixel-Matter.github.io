@@ -7,7 +7,7 @@
 /____/    \____\    |___|     |___|   \____/   |___|/____/    \____\/____/    \____\
 ```
 
-**AYMAX** is a ZX Spectrum 128 engine for playing AY/YM chiptune with timer trick fx.
+**AYMAX** is a ZX Spectrum 128 engine for playing AY/YM chiptune with timer tricks fx.
 
 Current version is v0.5.
 
@@ -23,6 +23,10 @@ Current version is v0.5.
 - Wavetables playback, pitched, trageting any AY register.
 - Modulations to any timer fx.
 - Importing music with timer fx in [TAYM interchange format](https://github.com/ruguevara/taym).
+
+## Tools
+
+[AAYMax Player](https://github.com/ruguevara/aymax-player) builds ZX Spectrum 128K taps from TAYM tracks with the prebuilt AYMax AY engine.
 
 ## Used in prods
 
