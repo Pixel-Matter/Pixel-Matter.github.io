@@ -1,0 +1,13 @@
+/* Polyglot 8-bit's faces, which build.py makes. */
+@font-face { font-family: "ZX Spectrum"; font-display: block; src: url(zx-spectrum/zx-spectrum.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-display: block; src: url(zx-spectrum/zx-spectrum-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-style: italic; font-display: block; src: url(zx-spectrum/zx-spectrum-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-style: italic; font-display: block; src: url(zx-spectrum/zx-spectrum-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-style: italic; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-style: italic; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "MSX"; font-display: block; src: url(msx/msx.woff2) format("woff2"); }
+@font-face { font-family: "Cambridge Z88"; font-weight: bold; font-display: block; src: url(cambridge-z88/cambridge-z88.woff2) format("woff2"); }
+@font-face { font-family: "PICO-8"; font-display: block; src: url(pico-8/pico-8.woff2) format("woff2"); }
+@font-face { font-family: "TIC-80"; font-weight: bold; font-display: block; src: url(tic-80/tic-80.woff2) format("woff2"); }
