@@ -9,7 +9,7 @@ SLANT "R"
 PIXEL_SIZE 8
 FONT_ASCENT 7
 FONT_DESCENT 1
-COPYRIGHT "From ZEsarUX's charset.c, Copyright (C) 2013 Cesar Hernandez Bano. Extended Latin and Cyrillic by Pixel Matter, 2026"
+COPYRIGHT "The Cambridge Z88 ROM's bold font, from ZEsarUX's charset.c, Copyright (C) 2013 Cesar Hernandez Bano. Extended Latin and Cyrillic by Pixel Matter, 2026"
 NOTICE "GNU General Public License, version 3 or later, https://www.gnu.org/licenses/gpl-3.0.html"
 ENDPROPERTIES
 CHARS 320

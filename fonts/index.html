@@ -19,74 +19,151 @@
  "keywords": "ZX Spectrum font, MSX font, PICO-8 font, TIC-80 font, Cambridge Z88 font, Cyrillic pixel font, bitmap font, 8x8 font, CP1251, KOI8-R, CP866"}
 </script>
 <style>
-@font-face { font-family: "ZX Spectrum"; font-display: swap; src: url(zx-spectrum/zx-spectrum.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-display: swap; src: url(zx-spectrum/zx-spectrum-bold.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum"; font-style: italic; font-display: swap; src: url(zx-spectrum/zx-spectrum-italic.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-style: italic; font-display: swap; src: url(zx-spectrum/zx-spectrum-bold-italic.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum 6x8"; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum 6x8"; font-style: italic; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2) format("woff2"); }
-@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-style: italic; font-display: swap; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2) format("woff2"); }
-@font-face { font-family: "MSX"; font-display: swap; src: url(msx/msx.woff2) format("woff2"); }
-@font-face { font-family: "Cambridge Z88"; font-weight: bold; font-display: swap; src: url(cambridge-z88/cambridge-z88.woff2) format("woff2"); }
-@font-face { font-family: "PICO-8"; font-display: swap; src: url(pico-8/pico-8.woff2) format("woff2"); }
-@font-face { font-family: "TIC-80"; font-weight: bold; font-display: swap; src: url(tic-80/tic-80.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-display: block; src: url(zx-spectrum/zx-spectrum.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-display: block; src: url(zx-spectrum/zx-spectrum-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-style: italic; font-display: block; src: url(zx-spectrum/zx-spectrum-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum"; font-weight: bold; font-style: italic; font-display: block; src: url(zx-spectrum/zx-spectrum-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-style: italic; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2) format("woff2"); }
+@font-face { font-family: "ZX Spectrum 6x8"; font-weight: bold; font-style: italic; font-display: block; src: url(zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2) format("woff2"); }
+@font-face { font-family: "MSX"; font-display: block; src: url(msx/msx.woff2) format("woff2"); }
+@font-face { font-family: "Cambridge Z88"; font-weight: bold; font-display: block; src: url(cambridge-z88/cambridge-z88.woff2) format("woff2"); }
+@font-face { font-family: "PICO-8"; font-display: block; src: url(pico-8/pico-8.woff2) format("woff2"); }
+@font-face { font-family: "TIC-80"; font-weight: bold; font-display: block; src: url(tic-80/tic-80.woff2) format("woff2"); }
 :root {
     --paper: #0c0c14; --panel: #15151f; --ink: #d7d7d7; --dim: #8c8ca0; --line: #2a2a3a;
     --cyan: #00d7d7; --yellow: #ffff00; --px: 2;
 }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); scroll-behavior: smooth; }
-body { margin: 0 auto; max-width: 1056px; padding: 0 24px 64px; font: 16px/1.6 system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 1056px; padding: 0 24px 64px; font: 16px/24px "ZX Spectrum 6x8", monospace;
+       -webkit-font-smoothing: none; }
+/* In a window of an odd width the centred page would start at half a pixel, where a browser draws the letters and
+   the boxes around them a pixel apart: so the left margin is a whole number of pixels. */
+@supports (margin-left: round(down, 1.5px, 1px)) {
+    body { margin-left: max(0px, round(down, (100% - 1056px) / 2, 1px)); }
+}
 a { color: var(--cyan); }
 a:hover { color: var(--yellow); }
-h1, h2, nav, .size, .files, dt, footer {
-    font-family: "ZX Spectrum", monospace; font-weight: normal; -webkit-font-smoothing: none;
-}
+h1, h2 { font-weight: bold; }
 header { padding: 56px 0 8px; }
-/* The Spectrum's four stripes. */
-header::before {
-    content: ""; display: block; width: 128px; height: 16px; margin-bottom: 32px;
-    background: linear-gradient(90deg, #d70000 25%, #d7d700 0 50%, #00d700 0 75%, #00d7d7 0);
+/* The mark: the pack's name in letters of its languages, each in a machine's font and its screen's colors. Its 14
+   tiles of 59 pixels, 14 apart, are as wide as the page's column of 1008; a narrower page has smaller ones. */
+.mark { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; font-size: 32px; line-height: 32px;
+        font-synthesis: none; }
+.mark span { display: block; width: 48px; padding: 8px 0; text-align: center; background: var(--back);
+             color: var(--fore); --data: var(--fore); --data-gap: var(--back); }
+@media (min-width: 1080px) {
+    .mark { gap: 14px; font-size: 48px; line-height: 48px; }
+    .mark span { width: 59px; padding: 5px 0 6px; }
+}
+.mark span::after { content: none; }
+/* A dark screen has a line inside its edge, to stand off the dark page. */
+.mark .pico-8, .mark .tic-80 { box-shadow: inset 0 0 0 2px #8c8ca0; }
+/* A tile before its first letter, and one that loads its next in stripes of its screen's two colors, or of the
+   Spectrum's tape. */
+.mark .zx-spectrum, .mark .zx-spectrum-6x8 { --data: #d7d700; --data-gap: #0000d7; }
+.mark span.empty { background: #3a3a4a; color: transparent; }
+.mark span.loading { color: transparent; box-shadow: none; animation: load 0.5s steps(8) both;
+                     background: repeating-linear-gradient(var(--data) 0 4px, var(--data-gap) 0 6px,
+                         var(--data) 0 12px, var(--data-gap) 0 16px, var(--data) 0 18px, var(--data-gap) 0 26px)
+                         0 0 / 100% 104px; }
+@keyframes load {
+    from { background-position: 0 0; }
+    to { background-position: 0 80px; }
 }
 h1 { font-size: 48px; line-height: 56px; margin: 0 0 8px; color: #fff; }
 h1 small { display: block; font-size: 16px; line-height: 24px; color: var(--yellow); }
-.lead { max-width: 44em; font-size: 18px; }
+.lead { max-width: 44em; }
 h2 { font-size: 16px; line-height: 24px; margin: 0 0 8px; color: #fff; }
 nav { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center;
       padding: 12px 0; background: var(--paper); border-bottom: 2px solid var(--line); font-size: 16px; }
-nav a { text-decoration: none; }
+/* A font's link is in that font, without a smeared bold or slant where it has none. */
+nav a { text-decoration: none; font-synthesis: none; }
+/* The fonts' links are a line, and the page's other links and the controls the next. */
+.break { flex-basis: 100%; }
 .size { margin-left: auto; color: var(--dim); }
-.size button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0 4px; cursor: pointer; }
-.size button[aria-pressed="true"] { color: var(--paper); background: var(--yellow); }
+button, select { font: inherit; color: var(--ink); background: none; border: 0; padding: 0 6px; cursor: pointer; }
+.keys { margin: 0 0 8px; }
+.keys button { margin-right: 12px; box-shadow: inset 0 0 0 2px var(--line); }
+button:hover { color: var(--yellow); }
+/* A select cuts its text off at its own edge, so the indent keeps the first letter's first column off it. */
+.size select { color: var(--yellow); max-width: 14em; margin-right: 16px; padding-left: 2px; text-indent: 4px; }
+.size option { color: #000; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover { color: var(--paper); background: var(--yellow); }
 section { padding: 48px 0 0; scroll-margin-top: 48px; }
-.font h2 { font-family: inherit; font-weight: bold; }
-.about, .license, .note { font-family: system-ui, sans-serif; color: var(--dim); margin: 0 0 16px; max-width: 44em; }
-.sample { font-size: calc(var(--px) * 8px); line-height: 1.5; margin: 0 0 24px; padding: 24px; color: #fff;
-          background: var(--panel); border-left: 4px solid var(--cyan); outline: 0; overflow-wrap: anywhere;
-          -webkit-font-smoothing: none; }
-.sample:focus { border-left-color: var(--yellow); }
+/* A font's section is in that font. One without a bold has its heading in the regular, not in a smeared one. */
+.font { font-synthesis: none; }
+.about, .license, .note { color: var(--dim); margin: 0 0 16px; max-width: 44em; }
+figure { margin: 0 0 24px; }
+figcaption { color: var(--dim); margin-top: 8px; }
+/* A machine's screen: the glass is its text's columns and rows, the screen's padding its border, and the case the
+   monitor around them. A font's pixel is --px CSS pixels, times --mul for a machine with a small screen. */
+.case { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: top; padding: 12px;
+        background: #000; border-radius: 8px; box-shadow: 0 0 0 2px var(--line); }
+.screen { font-size: calc(8px * var(--px) * var(--mul)); line-height: 1; padding: var(--border, 1em);
+          background: var(--edge, var(--back)); color: var(--fore); -webkit-font-smoothing: none; }
+/* The glass cuts text off half a character past its columns, in the border, so that at a zoom where its edge is
+   between two of the display's pixels it doesn't cut a column of the first letter's. */
+.glass { position: relative; box-sizing: content-box; width: calc(var(--cols) * var(--cw) * 0.125em);
+         height: calc(var(--rows) * 1em); padding: 0 0.5em; margin: 0 -0.5em; overflow: hidden;
+         background: var(--back); }
+/* While the text is typed in, the cursor drawn under it is hidden and the script draws the caret: the character at
+   it in the screen's colors exchanged, in that character's cell, as the machine's cursor is. */
+.text { white-space: pre-wrap; word-break: break-all; outline: 0; min-height: 1em; caret-color: transparent; }
+.glass:focus-within .cur { visibility: hidden; }
+.caret { position: absolute; width: calc(var(--cw) * 0.125em); height: 1em; overflow: hidden; white-space: pre;
+         pointer-events: none; background: var(--cursor, var(--fore)); color: var(--back);
+         animation: blink 1s steps(2, jump-none) infinite; }
+.status { position: absolute; left: 0.5em; right: 0.5em; bottom: 0; white-space: pre; }
+.cur { display: inline-block; width: calc(var(--cw) * 0.125em); background: var(--cursor, var(--fore));
+       animation: blink 1s steps(2, jump-none) infinite; }
+@keyframes blink { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } }
+/* The Spectrum's white paper and border, and the report of a program that ended. */
+.zx-spectrum, .zx-spectrum-6x8 { --back: #d7d7d7; --fore: #000; --border: 3em 4em; position: relative; }
+.zx-spectrum::after, .zx-spectrum-6x8::after {
+    content: ""; position: absolute; right: 24px; bottom: 0; width: 48px; height: 12px; transform: skewX(-30deg);
+    background: linear-gradient(90deg, #d70000 25%, #d7d700 0 50%, #00d700 0 75%, #00d7d7 0);
+}
+/* MSX BASIC's white on blue, with the function keys in the last line. */
+.msx { --back: #5455ed; --fore: #fff; --border: 2em 2em; }
+/* The Z88's supertwist LCD: eight lines. Its 106 columns are wider than most pages, so it is as wide as the page. */
+.cambridge-z88 { --back: #b4c2ad; --fore: #1b2350; --border: 1em; background: #2b2b33; display: block; }
+.cambridge-z88 .glass { width: auto; }
+.pico-8 { --back: #000; --fore: #c2c3c7; --cursor: #ff004d; --border: 0 0.5em; }
+.tic-80 { --back: #1a1c2c; --fore: #f4f4f4; --cursor: #b13e53; --border: 1em; }
 .sheets { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
 .sheets img { display: block; image-rendering: pixelated; filter: invert(1); max-width: 100%; height: auto; }
-.files { border-collapse: collapse; font-size: 16px; margin-bottom: 8px; }
+.files { border-collapse: collapse; margin-bottom: 8px; }
 .files th { text-align: left; font-weight: normal; color: var(--dim); padding: 2px 24px 2px 0; }
 .files a { margin-right: 16px; }
+/* The samples are in the font chosen above them, each of whose buttons is in its own font. */
+#languages .keys, dl { font-synthesis: none; }
+#languages .keys button { margin-bottom: 8px; }
 dl { margin: 16px 0; }
-dt { color: var(--yellow); font-size: 16px; }
-dd { margin: 0 0 16px; font: 16px/24px "ZX Spectrum 6x8", monospace; -webkit-font-smoothing: none; color: #fff; }
+dt { color: var(--yellow); }
+dd { margin: 0 0 16px; color: #fff; }
+dd strong { font-weight: normal; color: var(--ink); }
 table.plain { border-collapse: collapse; }
 table.plain th, table.plain td { text-align: left; padding: 6px 24px 6px 0; border-bottom: 1px solid var(--line);
                                  vertical-align: top; }
-code { font: 16px "ZX Spectrum 6x8", monospace; color: #fff; -webkit-font-smoothing: none; }
+code { font: inherit; color: #fff; }
 footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line); color: var(--dim); font-size: 16px; }
 @media (max-width: 640px) {
     h1 { font-size: 32px; line-height: 40px; }
     .size { margin-left: 0; }
+    nav { position: static; }
 }
 </style>
 </head>
 <body>
 <header>
+  <p class="mark" aria-hidden="true"><span class="zx-spectrum" style="font-family: 'ZX Spectrum'" data-letters="Рр">Р</span><span class="msx" style="font-family: 'MSX'" data-letters="öóòôõøө">ö</span><span class="cambridge-z88" style="font-family: 'Cambridge Z88'" data-letters="łŁ">ł</span><span class="pico-8" style="font-family: 'PICO-8'" data-letters="ўÿүұЎ">ў</span><span class="tic-80" style="font-family: 'TIC-80'" data-letters="ğĞ">ğ</span>
+  <span class="zx-spectrum" style="font-family: 'ZX Spectrum'" data-letters="łŁ">ł</span><span class="msx" style="font-family: 'MSX'" data-letters="öóòôõøө">ö</span><span class="cambridge-z88" style="font-family: 'Cambridge Z88'" data-letters="тТ">т</span><span class="pico-8" style="font-family: 'PICO-8'" data-letters="_">_</span><span class="tic-80" style="font-family: 'TIC-80'" data-letters="8">8</span>
+  <span class="zx-spectrum" style="font-family: 'ZX Spectrum'" data-letters="—">—</span><span class="msx" style="font-family: 'MSX'" data-letters="ьЬъß">ь</span><span class="cambridge-z88" style="font-family: 'Cambridge Z88'" data-letters="їïíìîıі">ї</span><span class="pico-8" style="font-family: 'PICO-8'" data-letters="тТ">т</span></p>
+  <script>for (const tile of document.currentScript.previousElementSibling.children) tile.className = "empty";</script>
   <h1>Polyglot 8-bit <small>Classic 8-bit fonts that speak more languages</small></h1>
   <p class="lead">The typefaces of the ZX Spectrum, MSX, Cambridge Z88, PICO-8 and TIC-80 came with ASCII and little
   else. These are the same pixel fonts with <strong>Cyrillic and extended Latin</strong> glyphs in each font's own
@@ -96,17 +173,30 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
   <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/archive/refs/heads/main.zip">Download everything (ZIP)</a></p>
 </header>
 <nav aria-label="Fonts">
-  <a href="#zx-spectrum">ZX Spectrum</a><a href="#zx-spectrum-6x8">ZX Spectrum 6x8</a><a href="#msx">MSX</a><a href="#cambridge-z88">Cambridge Z88</a><a href="#pico-8">PICO-8</a><a href="#tic-80">TIC-80</a><a href="#languages">Languages</a><a href="#formats">Formats</a>
-  <span class="size">Size <button aria-pressed="false">1</button><button aria-pressed="true">2</button><button
-  aria-pressed="false">3</button><button aria-pressed="false">4</button>×</span>
+  <a href="#zx-spectrum" style="font-family: 'ZX Spectrum', monospace">ZX Spectrum</a><a href="#zx-spectrum-6x8" style="font-family: 'ZX Spectrum 6x8', monospace">ZX Spectrum 6x8</a><a href="#msx" style="font-family: 'MSX', monospace">MSX</a><a href="#cambridge-z88" style="font-family: 'Cambridge Z88', monospace">Cambridge Z88</a><a href="#pico-8" style="font-family: 'PICO-8', monospace">PICO-8</a><a href="#tic-80" style="font-family: 'TIC-80', monospace">TIC-80</a><span class="break"></span><a href="#languages">Languages</a><a href="#formats">Formats</a>
+  <span class="size"><label>Language <select id="language"><option value="ru">Russian</option><option value="uk">Ukrainian</option><option value="be">Belarusian</option><option value="bg">Bulgarian</option><option value="sr">Serbian Cyrillic</option><option value="mk">Macedonian</option><option value="kk">Kazakh</option><option value="tt">Tatar</option><option value="uz">Uzbek</option><option value="pl">Polish</option><option value="hr">Serbian, Croatian, Bosnian and Slovene</option><option value="tr">Turkish</option><option value="de">German</option><option value="fr">French</option><option value="es">Spanish</option><option value="pt">Portuguese</option><option value="sv">Swedish, Danish and Norwegian</option><option value="en">English</option></select></label>
+  Size <button aria-pressed="false">1</button><button aria-pressed="true">2</button><button
+  aria-pressed="false">3</button>×</span>
 </nav>
 <main>
-<p class="note" style="margin-top: 24px">Click a sample to type your own text.</p>
+<p class="note" style="margin-top: 24px">Each font is on its own machine's screen. Pick a language above, or click a
+screen and type your own text there.</p>
 
 <section class="font" id="zx-spectrum" style="font-family: 'ZX Spectrum', monospace">
   <h2>ZX Spectrum font with Cyrillic and extended Latin</h2>
   <p class="about">The Sinclair ZX Spectrum's ROM typeface, 8×8. The Cyrillic and the accented Latin are drawn by hand, with a bold sheet of their own.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <figure>
+    <p class="keys"> <button class="bold" aria-pressed="false">Bold</button> <button class="italic" aria-pressed="false">Italic</button> <button class="reset">Reset text</button></p>
+    <div class="case zx-spectrum" style="--cols: 32; --rows: 24; --cw: 8; --mul: 1">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div class="status">0 OK, 0:1</div></div></div>
+    </div>
+    <figcaption>ZX Spectrum, 256×192: 32 columns.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="zx-spectrum/zx-spectrum.png"><img src="zx-spectrum/zx-spectrum.png" width="256" height="320" loading="lazy" alt="ZX Spectrum Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a><a href="zx-spectrum/zx-spectrum-bold.png"><img src="zx-spectrum/zx-spectrum-bold.png" width="256" height="320" loading="lazy" alt="ZX Spectrum Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Regular</th><td><a href="zx-spectrum/zx-spectrum.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum.bdf" download>BDF</a> <a href="zx-spectrum/zx-spectrum.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum/raw">BIN and C</a></td></tr><tr><th>Bold</th><td><a href="zx-spectrum/zx-spectrum-bold.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-bold.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-bold.bdf" download>BDF</a> <a href="zx-spectrum/zx-spectrum-bold.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum/raw">BIN and C</a></td></tr><tr><th>Italic</th><td><a href="zx-spectrum/zx-spectrum-italic.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-italic.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-italic.bdf" download>BDF</a></td></tr><tr><th>Bold Italic</th><td><a href="zx-spectrum/zx-spectrum-bold-italic.woff2" download>WOFF2</a> <a href="zx-spectrum/zx-spectrum-bold-italic.ttf" download>TTF</a> <a href="zx-spectrum/zx-spectrum-bold-italic.bdf" download>BDF</a></td></tr></table>
   <p class="license">8×8 cell · 4 faces · License: <a href="zx-spectrum/LICENSE.txt">GPL-3.0-or-later</a></p>
@@ -114,7 +204,18 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="font" id="zx-spectrum-6x8" style="font-family: 'ZX Spectrum 6x8', monospace">
   <h2>ZX Spectrum 6x8 font with Cyrillic and extended Latin</h2>
   <p class="about">The Spectrum's typeface redrawn by hand into a 6×8 cell, for 42 columns on its screen instead of 32.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <figure>
+    <p class="keys"> <button class="bold" aria-pressed="false">Bold</button> <button class="italic" aria-pressed="false">Italic</button> <button class="reset">Reset text</button></p>
+    <div class="case zx-spectrum-6x8" style="--cols: 42; --rows: 24; --cw: 6; --mul: 1">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div class="status">0 OK, 0:1</div></div></div>
+    </div>
+    <figcaption>ZX Spectrum, 256×192: 42 columns of 6 pixels.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="zx-spectrum-6x8/zx-spectrum-6x8.png"><img src="zx-spectrum-6x8/zx-spectrum-6x8.png" width="192" height="320" loading="lazy" alt="ZX Spectrum 6x8 Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.png"><img src="zx-spectrum-6x8/zx-spectrum-6x8-bold.png" width="192" height="320" loading="lazy" alt="ZX Spectrum 6x8 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Regular</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.bdf" download>BDF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum-6x8/raw">BIN and C</a></td></tr><tr><th>Bold</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.bdf" download>BDF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/zx-spectrum-6x8/raw">BIN and C</a></td></tr><tr><th>Italic</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-italic.bdf" download>BDF</a></td></tr><tr><th>Bold Italic</th><td><a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.woff2" download>WOFF2</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.ttf" download>TTF</a> <a href="zx-spectrum-6x8/zx-spectrum-6x8-bold-italic.bdf" download>BDF</a></td></tr></table>
   <p class="license">6×8 cell · 4 faces · License: <a href="zx-spectrum-6x8/LICENSE.txt">GPL-3.0-or-later</a></p>
@@ -122,15 +223,37 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="font" id="msx" style="font-family: 'MSX', monospace">
   <h2>MSX font with Cyrillic and extended Latin</h2>
   <p class="about">The MSX computers' 6×8 typeface, with the Cyrillic of the Russian MSX and the letters it lacked.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <figure>
+    <p class="keys"> <button class="reset">Reset text</button></p>
+    <div class="case msx" style="--cols: 40; --rows: 24; --cw: 6; --mul: 1">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div>Ok</div><div><span class="cur">&nbsp;</span></div><div class="status">color  auto   goto   list   run</div></div></div>
+    </div>
+    <figcaption>MSX, SCREEN 0: 40 columns.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="msx/msx.png"><img src="msx/msx.png" width="192" height="320" loading="lazy" alt="MSX Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Regular</th><td><a href="msx/msx.woff2" download>WOFF2</a> <a href="msx/msx.ttf" download>TTF</a> <a href="msx/msx.bdf" download>BDF</a> <a href="msx/msx.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/msx/raw">BIN and C</a></td></tr></table>
   <p class="license">6×8 cell · 1 face · License: <a href="msx/LICENSE.txt">GPL-3.0-or-later</a></p>
 </section>
 <section class="font" id="cambridge-z88" style="font-family: 'Cambridge Z88', monospace">
   <h2>Cambridge Z88 font with Cyrillic and extended Latin</h2>
-  <p class="about">The Cambridge Z88 portable's 6×8 typeface, which had ASCII alone. The rest is made in its heights and weight.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <p class="about">The bold of the three 6×8 typefaces in the Cambridge Z88 portable's ROM, which the Z88 has beside the thin one of its text. Its ASCII is the ROM's, and the rest is made in its heights and weight.</p>
+  <figure>
+    <p class="keys"> <button class="reset">Reset text</button></p>
+    <div class="case cambridge-z88" style="--cols: 106; --rows: 8; --cw: 6; --mul: 1">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div><span class="cur">&nbsp;</span></div></div></div>
+    </div>
+    <figcaption>Cambridge Z88's LCD: 8 of its lines, as wide as the page.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="cambridge-z88/cambridge-z88.png"><img src="cambridge-z88/cambridge-z88.png" width="192" height="320" loading="lazy" alt="Cambridge Z88 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Bold</th><td><a href="cambridge-z88/cambridge-z88.woff2" download>WOFF2</a> <a href="cambridge-z88/cambridge-z88.ttf" download>TTF</a> <a href="cambridge-z88/cambridge-z88.bdf" download>BDF</a> <a href="cambridge-z88/cambridge-z88.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/cambridge-z88/raw">BIN and C</a></td></tr></table>
   <p class="license">6×8 cell · 1 face · License: <a href="cambridge-z88/LICENSE.txt">GPL-3.0-or-later</a></p>
@@ -138,7 +261,18 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="font" id="pico-8" style="font-family: 'PICO-8', monospace">
   <h2>PICO-8 font with Cyrillic and extended Latin</h2>
   <p class="about">The PICO-8 fantasy console's 4×6 font, with Cyrillic drawn by hand in its three columns and small capitals for lowercase.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <figure>
+    <p class="keys"> <button class="reset">Reset text</button></p>
+    <div class="case pico-8" style="--cols: 32; --rows: 16; --cw: 4; --mul: 2">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div>&gt; <span class="cur">&nbsp;</span></div></div></div>
+    </div>
+    <figcaption>PICO-8, 128×128: 32 columns.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="pico-8/pico-8.png"><img src="pico-8/pico-8.png" width="128" height="320" loading="lazy" alt="PICO-8 Regular font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Regular</th><td><a href="pico-8/pico-8.woff2" download>WOFF2</a> <a href="pico-8/pico-8.ttf" download>TTF</a> <a href="pico-8/pico-8.bdf" download>BDF</a> <a href="pico-8/pico-8.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/pico-8/raw">BIN and C</a></td></tr></table>
   <p class="license">4×8 cell · 1 face · License: <a href="pico-8/LICENSE.txt">CC0-1.0</a></p>
@@ -146,7 +280,18 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="font" id="tic-80" style="font-family: 'TIC-80', monospace">
   <h2>TIC-80 font with Cyrillic and extended Latin</h2>
   <p class="about">The TIC-80 fantasy computer's 6×8 font, which had ASCII alone, with extended Latin and Cyrillic.</p>
-  <p class="sample" contenteditable spellcheck="false">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»<br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.<br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</p>
+  <figure>
+    <p class="keys"> <button class="reset">Reset text</button></p>
+    <div class="case tic-80" style="--cols: 40; --rows: 17; --cw: 6; --mul: 1">
+      <div class="screen"><div class="glass"><div class="text" contenteditable="plaintext-only" spellcheck="false" lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»
+
+АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ
+абвгдеёжзийклмнопрстуфхцчшщъыьэюя
+
+0123456789 !?&amp;@#%*+-=/ «»“”—…№ €£¥©</div><div>&gt;<span class="cur">&nbsp;</span></div></div></div>
+    </div>
+    <figcaption>TIC-80, 240×136: 40 columns.<br>Click the screen to type your own text.</figcaption>
+  </figure>
   <div class="sheets"><a href="tic-80/tic-80.png"><img src="tic-80/tic-80.png" width="192" height="320" loading="lazy" alt="TIC-80 Bold font: PNG sheet of its extended Latin and Cyrillic glyphs"></a></div>
   <table class="files"><tr><th>Bold</th><td><a href="tic-80/tic-80.woff2" download>WOFF2</a> <a href="tic-80/tic-80.ttf" download>TTF</a> <a href="tic-80/tic-80.bdf" download>BDF</a> <a href="tic-80/tic-80.png" download>PNG</a> <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/tree/main/tic-80/raw">BIN and C</a></td></tr></table>
   <p class="license">6×8 cell · 1 face · License: <a href="tic-80/LICENSE.txt">MIT</a></p>
@@ -156,7 +301,8 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
   <h2>Languages</h2>
   <p class="note">Every font has the same 320 characters, so each covers the same languages. The letters of
   Kyrgyz, Mongolian, Italian, Dutch, Finnish, Estonian, Albanian, Catalan are there too.</p>
-  <dl><dt>Russian</dt><dd lang="ru">Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»</dd><dt>Ukrainian</dt><dd lang="uk">Чуєш їх, доцю, га? Кумедна ж ти, прощайся без ґольфів!</dd><dt>Belarusian</dt><dd lang="be">У Іўі худы жвавы чорт у зялёнай камізэльцы пабег пад&#x27;есці фаршу з юшкай.</dd><dt>Bulgarian</dt><dd lang="bg">Ах, чудна българска земьо, полюшвай цъфтящи жита.</dd><dt>Serbian</dt><dd lang="sr">Љубазни фењерџија чађавог лица хоће да ми покаже штос.</dd><dt>Macedonian</dt><dd lang="mk">Ѕидарски пејзаж: шугав билмез со чудење џвака ќофте и кељ на туѓ цех.</dd><dt>Kazakh</dt><dd lang="kk">Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді. Әң, өң, үн, һәм</dd><dt>Tatar</dt><dd lang="tt">Барлык кешеләр дә азат һәм үз абруйлары һәм хокуклары ягыннан тигез булып туалар. Җәй, өч, ңү</dd><dt>Uzbek</dt><dd lang="uz">Барча одамлар эркин, қадр-қиммат ва ҳуқуқларда тенг бўлиб туғиладилар.</dd><dt>Polish</dt><dd lang="pl">Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.</dd><dt>Serbian, Croatian, Bosnian and Slovene</dt><dd lang="hr">Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos.</dd><dt>Turkish</dt><dd lang="tr">Pijamalı hasta yağız şoföre çabucak güvendi. IĞDIR, İZMİR</dd><dt>German</dt><dd lang="de">Falsches Üben von Xylophonmusik quält jeden größeren Zwerg.</dd><dt>French</dt><dd lang="fr">Zut ! Je crois que le chien Sambuca préfère le whisky revigorant au doux porto.</dd><dt>Spanish</dt><dd lang="es">El veloz murciélago hindú comía feliz cardillo y kiwi. ¡La cigüeña tocaba el saxofón!</dd><dt>Portuguese</dt><dd lang="pt">À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e vovó põe açúcar no chá.</dd><dt>Swedish, Danish and Norwegian</dt><dd lang="sv">Flygande bäckasiner söka hwila på mjuka tuvor. Blåbærsyltetøy, æble.</dd><dt>English</dt><dd lang="en">The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</dd></dl>
+  <p class="keys"></p>
+  <dl><dt>Russian</dt><dd lang="ru"><strong>Русский 8-битный шрифт: пиксельный шрифт с кириллицей</strong><br>Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»</dd><dt>Ukrainian</dt><dd lang="uk"><strong>Український 8-бітний шрифт: піксельний шрифт з кирилицею</strong><br>Чуєш їх, доцю, га? Кумедна ж ти, прощайся без ґольфів!</dd><dt>Belarusian</dt><dd lang="be"><strong>Беларускі 8-бітны шрыфт: піксельны шрыфт з кірыліцай</strong><br>У Іўі худы жвавы чорт у зялёнай камізэльцы пабег пад&#x27;есці фаршу з юшкай.</dd><dt>Bulgarian</dt><dd lang="bg"><strong>Български 8-битов шрифт: пикселен шрифт с кирилица</strong><br>Ах, чудна българска земьо, полюшвай цъфтящи жита.</dd><dt>Serbian Cyrillic</dt><dd lang="sr"><strong>Српски 8-битни фонт: пикселни фонт са ћирилицом</strong><br>Љубазни фењерџија чађавог лица хоће да ми покаже штос.</dd><dt>Macedonian</dt><dd lang="mk"><strong>Македонски 8-битен фонт: пикселен фонт со кирилица</strong><br>Ѕидарски пејзаж: шугав билмез со чудење џвака ќофте и кељ на туѓ цех.</dd><dt>Kazakh</dt><dd lang="kk"><strong>Қазақша 8-биттік қаріп: кириллицасы бар пиксельдік қаріп</strong><br>Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді.</dd><dt>Tatar</dt><dd lang="tt"><strong>Татарча 8-битлы шрифт: кириллицалы пиксель шрифты</strong><br>Барлык кешеләр дә азат һәм үз абруйлары һәм хокуклары ягыннан тигез булып туалар.</dd><dt>Uzbek</dt><dd lang="uz"><strong>Ўзбекча 8-битли шрифт: кирилл ёзувидаги пиксел шрифт</strong><br>Барча одамлар эркин, қадр-қиммат ва ҳуқуқларда тенг бўлиб туғиладилар.</dd><dt>Polish</dt><dd lang="pl"><strong>Polska czcionka 8-bitowa: font pikselowy z polskimi znakami</strong><br>Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.</dd><dt>Serbian, Croatian, Bosnian and Slovene</dt><dd lang="hr"><strong>8-bitni font za srpski, hrvatski, bosanski i slovenski: piksel font sa č, ć, đ, š, ž</strong><br>Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos.</dd><dt>Turkish</dt><dd lang="tr"><strong>Türkçe 8-bit yazı tipi: Türkçe karakterli piksel font</strong><br>Pijamalı hasta yağız şoföre çabucak güvendi.</dd><dt>German</dt><dd lang="de"><strong>Deutsche 8-Bit-Schrift: Pixelfont mit Umlauten und ß</strong><br>Falsches Üben von Xylophonmusik quält jeden größeren Zwerg.</dd><dt>French</dt><dd lang="fr"><strong>Police 8 bits en français : police pixel avec accents</strong><br>Zut ! Je crois que le chien Sambuca préfère le whisky revigorant au doux porto.</dd><dt>Spanish</dt><dd lang="es"><strong>Fuente de 8 bits en español: tipografía pixel con ñ y acentos</strong><br>El veloz murciélago hindú comía feliz cardillo y kiwi. ¡La cigüeña tocaba el saxofón!</dd><dt>Portuguese</dt><dd lang="pt"><strong>Fonte de 8 bits em português: fonte pixel com acentos</strong><br>À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e vovó põe açúcar no chá.</dd><dt>Swedish, Danish and Norwegian</dt><dd lang="sv"><strong>8-bitars typsnitt på svenska, 8-bit skrifttype på dansk og norsk: pixelfont med å, ä, ö, æ, ø</strong><br>Flygande bäckasiner söka hwila på mjuka tuvor. Blåbærsyltetøy, æble.</dd><dt>English</dt><dd lang="en"><strong>English 8-bit font: pixel font of the ZX Spectrum, MSX, Z88, PICO-8 and TIC-80</strong><br>The quick brown fox jumps over the lazy dog. £5 or €6 © 1982</dd></dl>
   <p class="note">Not covered: Czech, Slovak, Hungarian, Romanian, Icelandic, Baltic languages, Greek, and French's
   œ. The <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts#the-sheets">README</a> has the whole
   character table.</p>
@@ -177,6 +323,9 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
     <a href="https://github.com/Pixel-Matter/polyglot-8bit-fonts/blob/main/COVERAGE.md">What each code page
     lacks</a>.</td></tr>
   </table>
+  <p class="note" style="margin-top: 16px">The ZX Spectrum fonts' italics come as WOFF2, TTF and BDF alone. An italic
+  is its upright face with the top four rows a pixel to the right, so it has no PNG sheet and no BIN or C files: make
+  it from the upright ones.</p>
 </section>
 
 <section id="license">
@@ -187,16 +336,166 @@ footer { margin-top: 64px; padding-top: 16px; border-top: 2px solid var(--line);
 </section>
 </main>
 <footer>
-  Polyglot 8-bit by <a href="https://pixelmatter.org/">Pixel Matter</a>. Drawn for
-  <a href="https://pixelmatter.org/krendel/">Krendel</a>, a chiptune live-coding page for the AY-3-8910.
+  Polyglot 8-bit by <a href="https://pixelmatter.org/">Pixel Matter</a>.
 </footer>
 <script>
-for (const button of document.querySelectorAll(".size button")) {
+const specimens = {"ru": "Съешь же ещё этих мягких французских булок, да выпей чаю. № 5 — «Ёж»\n\nАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ\nабвгдеёжзийклмнопрстуфхцчшщъыьэюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "uk": "Чуєш їх, доцю, га? Кумедна ж ти, прощайся без ґольфів!\n\nАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ\nабвгґдеєжзиіїйклмнопрстуфхцчшщьюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "be": "У Іўі худы жвавы чорт у зялёнай камізэльцы пабег пад'есці фаршу з юшкай.\n\nАБВГДЕЁЖЗІЙКЛМНОПРСТУЎФХЦЧШЫЬЭЮЯ\nабвгдеёжзійклмнопрстуўфхцчшыьэюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "bg": "Ах, чудна българска земьо, полюшвай цъфтящи жита.\n\nАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ\nабвгдежзийклмнопрстуфхцчшщъьюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "sr": "Љубазни фењерџија чађавог лица хоће да ми покаже штос.\n\nАБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ\nабвгдђежзијклљмнњопрстћуфхцчџш\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "mk": "Ѕидарски пејзаж: шугав билмез со чудење џвака ќофте и кељ на туѓ цех.\n\nАБВГДЃЕЖЗЅИЈКЛЉМНЊОПРСТЌУФХЦЧЏШ\nабвгдѓежзѕијклљмнњопрстќуфхцчџш\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "kk": "Барлық адамдар тумысынан азат және қадір-қасиеті мен құқықтары тең болып дүниеге келеді.\n\nАӘБВГҒДЕЁЖЗИЙКҚЛМНҢОӨПРСТУҰҮФХҺЦЧШЩЪЫІЬЭЮЯ\nаәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "tt": "Барлык кешеләр дә азат һәм үз абруйлары һәм хокуклары ягыннан тигез булып туалар.\n\nАӘБВГДЕЁЖҖЗИЙКЛМНҢОӨПРСТУҮФХҺЦЧШЩЪЫЬЭЮЯ\nаәбвгдеёжҗзийклмнңоөпрстуүфхһцчшщъыьэюя\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "uz": "Барча одамлар эркин, қадр-қиммат ва ҳуқуқларда тенг бўлиб туғиладилар.\n\nАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЪЬЭЮЯЎҚҒҲ\nабвгдеёжзийклмнопрстуфхцчшъьэюяўқғҳ\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "pl": "Zażółć gęślą jaźń. Pchnąć w tę łódź jeża lub ośm skrzyń fig.\n\nAĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ\naąbcćdeęfghijklłmnńoóprsśtuwyzźż\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "hr": "Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos.\n\nABCČĆDĐEFGHIJKLMNOPRSŠTUVZŽ\nabcčćdđefghijklmnoprsštuvzž\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "tr": "Pijamalı hasta yağız şoföre çabucak güvendi.\n\nABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ\nabcçdefgğhıijklmnoöprsştuüvyz\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "de": "Falsches Üben von Xylophonmusik quält jeden größeren Zwerg.\n\nABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ\nabcdefghijklmnopqrstuvwxyzäöüß\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "fr": "Zut ! Je crois que le chien Sambuca préfère le whisky revigorant au doux porto.\n\nABCDEFGHIJKLMNOPQRSTUVWXYZÀÂÇÉÈÊËÎÏÔÙÛÜ\nabcdefghijklmnopqrstuvwxyzàâçéèêëîïôùûü\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "es": "El veloz murciélago hindú comía feliz cardillo y kiwi. ¡La cigüeña tocaba el saxofón!\n\nABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÑÓÚÜ\nabcdefghijklmnopqrstuvwxyzáéíñóúü\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "pt": "À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e vovó põe açúcar no chá.\n\nABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÇÉÊÍÓÔÕÚ\nabcdefghijklmnopqrstuvwxyzàáâãçéêíóôõú\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "sv": "Flygande bäckasiner söka hwila på mjuka tuvor. Blåbærsyltetøy, æble.\n\nABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖÆØ\nabcdefghijklmnopqrstuvwxyzåäöæø\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©", "en": "The quick brown fox jumps over the lazy dog. £5 or €6 © 1982\n\nABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n\n0123456789 !?&@#%*+-=/ «»“”—…№ €£¥©"};
+const language = document.getElementById("language");
+function show(code) {
+    if (!specimens[code]) return;
+    language.value = code;
+    for (const text of document.querySelectorAll(".text")) {
+        text.textContent = specimens[code];
+        text.lang = code;
+    }
+}
+for (const figure of document.querySelectorAll("figure")) {
+    const text = figure.querySelector(".text");
+    figure.querySelector(".reset").onclick = () => text.textContent = specimens[language.value];
+    for (const [face, property] of [["bold", "fontWeight"], ["italic", "fontStyle"]]) {
+        const button = figure.querySelector("." + face);
+        if (button) button.onclick = () => {
+            button.ariaPressed = !text.style[property];
+            text.style[property] = text.style[property] ? "" : face;
+        };
+    }
+}
+// The languages' samples are in any of the fonts: a button for each, and Bold and Italic for a font that has them.
+// The font is kept for the next visit.
+const samples = document.querySelector("#languages dl"), sampleKeys = document.querySelector("#languages .keys");
+const sampleFaces = [["bold", "fontWeight"], ["italic", "fontStyle"]].map(([face, property]) => {
+    const button = document.createElement("button");
+    button.textContent = face[0].toUpperCase() + face.slice(1);
     button.onclick = () => {
-        document.documentElement.style.setProperty("--px", button.textContent);
-        for (const other of document.querySelectorAll(".size button")) other.ariaPressed = other === button;
+        samples.style[property] = samples.style[property] ? "" : face;
+        sample(samples.dataset.font);
+    };
+    return { face, property, button };
+});
+function sample(id) {
+    const font = document.getElementById(id);
+    samples.dataset.font = localStorage.polyglotSample = id;
+    samples.style.fontFamily = font.style.fontFamily;
+    for (const { face, property, button } of sampleFaces) {
+        button.hidden = !font.querySelector("." + face);
+        if (button.hidden) samples.style[property] = "";
+        button.ariaPressed = !!samples.style[property];
+    }
+    for (const button of sampleKeys.querySelectorAll("[value]")) button.ariaPressed = button.value === id;
+}
+for (const font of document.querySelectorAll("section.font")) {
+    const button = document.createElement("button");
+    button.textContent = document.querySelector(`nav a[href="#${font.id}"]`).textContent;
+    button.value = font.id;
+    button.style.fontFamily = font.style.fontFamily;
+    button.onclick = () => sample(font.id);
+    sampleKeys.append(button);
+}
+sampleKeys.append(...sampleFaces.map((face) => face.button));
+sample(document.getElementById(localStorage.polyglotSample) ? localStorage.polyglotSample : "zx-spectrum-6x8");
+// The mark's letters load anew when the page opens and every ten seconds after, one tile after another from the
+// left: each in another machine's font, no two neighbours in the same, in the bold or the regular of a font with
+// both, and as one of the letters that can stand for its letter of the name.
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loadMark() {
+    let last;
+    document.querySelectorAll(".mark span").forEach((letter, place) => {
+        const fonts = [...document.querySelectorAll("section.font")].filter((font) => font !== last);
+        const font = last = fonts[Math.floor(Math.random() * fonts.length)];
+        const letters = letter.dataset.letters;
+        const show = () => {
+            letter.textContent = letters[Math.floor(Math.random() * letters.length)];
+            letter.className = font.id;
+            letter.style.fontFamily = font.style.fontFamily;
+            letter.style.fontWeight = font.querySelector(".bold") && Math.random() < 0.5 ? "bold" : "";
+        };
+        if (still) return show();
+        // The stripes are the next machine's.
+        setTimeout(() => letter.className = font.id + " loading", place * 100);
+        setTimeout(show, place * 100 + 500);
+    });
+}
+loadMark();
+if (!still) setInterval(loadMark, 10000);
+// A screen's caret: a cell of the text's grid over the character the next key goes before.
+const caret = document.createElement("span");
+caret.className = "caret";
+// The box of the character at an index of a text's characters, which typing splits into several nodes.
+function characterBox(text, index) {
+    const nodes = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    for (let node = nodes.nextNode(); node; index -= node.length, node = nodes.nextNode()) {
+        if (index >= node.length) continue;
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        return range.getClientRects()[0];
+    }
+}
+function placeCaret() {
+    const selection = getSelection();
+    const node = selection.focusNode;
+    const text = node && (node.nodeType === 1 ? node : node.parentElement).closest(".text");
+    if (!text || !selection.isCollapsed || document.activeElement !== text) return caret.remove();
+    const before = document.createRange();
+    before.setStart(text, 0);
+    before.setEnd(node, selection.focusOffset);
+    const all = text.textContent, index = before.toString().length;
+    const glass = text.parentElement.getBoundingClientRect(), area = text.getBoundingClientRect();
+    const height = parseFloat(getComputedStyle(text).fontSize);
+    const width = height * getComputedStyle(text).getPropertyValue("--cw") / 8;
+    const cell = (at) => {
+        const box = characterBox(text, at);
+        return [Math.round((box.left - area.left) / width), Math.round((box.top - area.top) / height)];
+    };
+    const ends = (at) => at >= all.length || all[at] === "\n";
+    // A line's end has no box of its own: the caret is after the character before it, or on an empty line as many
+    // rows under the last character above as there are line ends between them.
+    let column = 0, row = index;
+    if (!ends(index)) [column, row] = cell(index);
+    else if (index && !ends(index - 1)) [column, row] = cell(index - 1), column++;
+    else {
+        let last = index - 1;
+        while (last >= 0 && all[last] === "\n") last--;
+        if (last >= 0) row = cell(last)[1] + index - 1 - last;
+    }
+    caret.textContent = ends(index) ? " " : all[index];
+    caret.style.left = area.left - glass.left + column * width + "px";
+    caret.style.top = area.top - glass.top + row * height + "px";
+    caret.style.fontWeight = text.style.fontWeight;
+    caret.style.fontStyle = text.style.fontStyle;
+    if (caret.parentElement !== text.parentElement) text.parentElement.append(caret);
+    // The caret is lit after each move.
+    caret.style.animation = "none";
+    caret.offsetWidth;
+    caret.style.animation = "";
+}
+document.addEventListener("selectionchange", placeCaret);
+addEventListener("resize", placeCaret);
+for (const text of document.querySelectorAll(".text")) {
+    text.addEventListener("input", placeCaret);
+    text.addEventListener("blur", () => caret.remove());
+    text.addEventListener("focus", placeCaret);
+}
+language.onchange = () => {
+    show(language.value);
+    history.replaceState(null, "", "?lang=" + language.value + location.hash);
+};
+show(new URLSearchParams(location.search).get("lang"));
+const sizes = document.querySelectorAll(".size button");
+language.value = document.querySelector(".text").lang;
+function resize(size) {
+    document.documentElement.style.setProperty("--px", size);
+    for (const button of sizes) button.ariaPressed = button.textContent === size;
+}
+for (const button of sizes) {
+    button.onclick = () => {
+        resize(button.textContent);
+        localStorage.polyglotSize = button.textContent;
     };
 }
+// The size the reader chose last, or the smallest on a phone.
+const size = localStorage.polyglotSize || (innerWidth < 640 ? "1" : "2");
+resize([...sizes].some((button) => button.textContent === size) ? size : "2");
 </script>
 </body>
 </html>
