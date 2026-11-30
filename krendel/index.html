@@ -7,7 +7,21 @@
   <base target="_blank">
   <link rel="icon" type="image/svg+xml" href="/krendel/assets/icon-DNOsVQRB.svg">
   <title>Krendel</title>
-  <script type="module" crossorigin src="/krendel/assets/index-Chcy9P2i.js"></script>
+  <script>
+    // Google Analytics on the published page alone, with its storage denied, so that it keeps no cookies.
+    if (location.hostname === "pixelmatter.org") {
+      const tag = document.createElement("script");
+      tag.async = true;
+      tag.src = "https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01";
+      document.head.append(tag);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" });
+      gtag("js", new Date());
+      gtag("config", "G-4QQYBQ6M01");
+    }
+  </script>
+  <script type="module" crossorigin src="/krendel/assets/index-DbfaRM4P.js"></script>
   <link rel="stylesheet" crossorigin href="/krendel/assets/index-JspFDfoZ.css">
 </head>
 <body>
