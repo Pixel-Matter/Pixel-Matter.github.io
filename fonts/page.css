@@ -65,6 +65,9 @@ button:hover { color: var(--yellow); }
 .size option { color: #000; }
 button[aria-pressed="true"], button[aria-pressed="true"]:hover { color: var(--paper); background: var(--yellow); }
 section { padding: 48px 0 0; scroll-margin-top: 48px; }
+/* PICO-8's letters are 4 by 5 pixels of a cell of 8, so text in its font is half as large again, to be as high as
+   the other fonts' beside it. Its screen has its own size. */
+#pico-8, #pico-8 h2, nav a[href="#pico-8"], .keys button[value="pico-8"], dl[data-font="pico-8"] { font-size: 24px; }
 /* A font's section is in that font. One without a bold has its heading in the regular, not in a smeared one. */
 .font { font-synthesis: none; }
 .about, .license, .note { color: var(--dim); margin: 0 0 16px; max-width: 44em; }
