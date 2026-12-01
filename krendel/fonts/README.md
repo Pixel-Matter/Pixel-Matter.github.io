@@ -4,7 +4,7 @@ Krendel's settings offer these fonts for the code. `web/fonts.css` gives each it
 
 | Folder             | Family           | Source                                                                                                                 | License                                          |
 | ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `8bit`             | ZX Spectrum, ZX Spectrum 6x8, Cambridge Z88, MSX | The WOFF2 files of [Polyglot 8-bit](https://github.com/Pixel-Matter/polyglot-8bit-fonts) at `de081b6`: the machines' own typefaces with extended Latin and Cyrillic | GPL-3.0-or-later, `COPYING.txt` |
+| `8bit`             | ZX Spectrum, ZX Spectrum 6x8, Cambridge Z88, MSX | The WOFF2 files of [Polyglot 8-bit](https://github.com/Pixel-Matter/polyglot-8bit-fonts) at `08d58fb`: the machines' own typefaces with extended Latin and Cyrillic | GPL-3.0-or-later, `COPYING.txt` |
 | `8bit`             | PICO-8           | The same, after Lexaloffle Games' font | CC0-1.0, `LICENSE-pico-8.txt` |
 | `8bit`             | TIC-80           | The same, after [TIC-80](https://github.com/nesbox/TIC-80)'s font, Copyright (c) 2017 Vadim Grigoruk | MIT, `LICENSE-tic-80.txt` |
 | `ibm-pc-8x8`       | IBM PC 8x8       | The IBM PC CGA's 8×8 font with an extended set: WebPlus IBM CGA of [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/fontlist/font?ibm_cga) 2.2, by VileR, with the glyphs of the sheet beside it, which adds Kazakh's, Tatar's and Uzbek's letters. IBM PC 8x8 Tall is the same font half as wide | CC BY-SA 4.0, `LICENSE.TXT`                      |
