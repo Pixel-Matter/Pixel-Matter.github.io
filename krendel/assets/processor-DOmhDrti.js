@@ -5,6 +5,7 @@ const TRACE_IN_FLIGHT_CAPACITY = 2;
 const ENGINE_FUNCTIONS = [
     "uzx_init", "uzx_reset", "uzx_note_sound", "uzx_sound_length", "uzx_note_on", "uzx_note_off", "uzx_render",
     "uzx_audio_left", "uzx_audio_right", "uzx_trace_data", "uzx_trace_count", "uzx_trace_clear",
+    "uzx_psg_data", "uzx_psg_count", "uzx_psg_clear", // export.js reads these
 ];
 
 class UZXChipProcessor extends AudioWorkletProcessor {

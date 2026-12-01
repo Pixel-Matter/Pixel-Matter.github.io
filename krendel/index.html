@@ -21,8 +21,8 @@
       gtag("config", "G-4QQYBQ6M01");
     }
   </script>
-  <script type="module" crossorigin src="/krendel/assets/index-wzz1OBwL.js"></script>
-  <link rel="stylesheet" crossorigin href="/krendel/assets/index-JspFDfoZ.css">
+  <script type="module" crossorigin src="/krendel/assets/index-D_vsoR49.js"></script>
+  <link rel="stylesheet" crossorigin href="/krendel/assets/index-CmCeiVBs.css">
 </head>
 <body>
   <header>
@@ -52,6 +52,7 @@
       <div role="tablist" aria-label="Panel">
         <button type="button" role="tab" id="helpTab" aria-controls="help" aria-selected="true">Help</button>
         <button type="button" role="tab" id="settingsTab" aria-controls="settings" aria-selected="false">Settings</button>
+        <button type="button" role="tab" id="exportTab" aria-controls="export" aria-selected="false">Export</button>
       </div>
       <div id="help" role="tabpanel" aria-labelledby="helpTab"></div>
       <!-- As Strudel's settings: each one's name over its control. A name is an editor extension's in
@@ -145,6 +146,28 @@
           <legend>Reset settings</legend>
           <button type="button" id="restoreDefaults">Restore default settings</button>
         </fieldset>
+      </form>
+      <!-- As Strudel's export: the code's cycles as a file. -->
+      <form id="export" role="tabpanel" aria-labelledby="exportTab" hidden>
+        <label>File name
+          <input type="text" name="name" placeholder="Leave empty to use the date">
+        </label>
+        <fieldset class="choices">
+          <legend>Format</legend>
+          <label><input type="radio" name="format" value="wav" checked>WAV</label>
+          <label><input type="radio" name="format" value="psg">PSG</label>
+        </fieldset>
+        <label>Start cycle
+          <input type="number" name="start" value="0" min="0" required>
+        </label>
+        <label>End cycle
+          <input type="number" name="end" value="1" min="1" required>
+        </label>
+        <label>Sample rate
+          <input type="number" name="sampleRate" value="48000" min="8000" max="384000" required>
+        </label>
+        <button type="submit" name="run">Export</button>
+        <p id="exportStatus" role="status"></p>
       </form>
       <footer>Krendel <span class="version"></span> <span aria-hidden="true">·</span> Live coding for the AY/YM music chip <span aria-hidden="true">·</span> inspired by <a href="https://strudel.cc/">Strudel</a></footer>
     </aside>
