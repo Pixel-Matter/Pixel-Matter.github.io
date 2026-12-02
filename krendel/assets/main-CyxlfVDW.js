@@ -58,8 +58,8 @@ $: cat(
 ).scale("B4:minor").pan(C)\`
 
 const ui = Object.fromEntries(
-    ['editor', 'play', 'playLabel', 'stopLabel', 'update', 'status', 'error', 'legend', 'score', 'ownership', 'help',
-        'reference', 'referenceTab', 'settings', 'chipSettings', 'export', 'exportStatus']
+    ['editor', 'play', 'playLabel', 'stopLabel', 'update', 'share', 'status', 'error', 'legend', 'score', 'ownership',
+        'help', 'reference', 'referenceTab', 'settings', 'chipSettings', 'export', 'exportStatus']
         .map(id => [id, document.getElementById(id)]),
 )
 for (const el of document.querySelectorAll('.version')) el.textContent = version
@@ -183,6 +183,31 @@ function storedCode() {
     } catch {
         return null
     }
+}
+
+// A shared link has the code in its hash: its UTF-8, deflated, in URL-safe base64. It replaces the kept code, on
+// load and when a link is pasted into an open page, and the hash goes, so that a reload keeps the edits.
+const piped = (data, stream) => new Response(new Blob([data]).stream().pipeThrough(stream))
+async function codeToHash(code) {
+    const bytes = new Uint8Array(await piped(code, new CompressionStream('deflate-raw')).arrayBuffer())
+    const base64 = btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
+    return base64.replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '')
+}
+async function hashToCode(hash) {
+    const bytes = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+    return piped(bytes, new DecompressionStream('deflate-raw')).text()
+}
+async function loadSharedCode() {
+    const hash = location.hash.slice(1)
+    if (!hash) return
+    history.replaceState(null, '', location.pathname + location.search)
+    let code
+    try {
+        code = await hashToCode(hash)
+    } catch {
+        return // a broken link leaves the code as it is
+    }
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: code } })
 }
 
 const editor = initEditor({
@@ -482,6 +507,18 @@ engine.onStatus = status => {
 engine.onError = showError
 ui.play.addEventListener('click', () => (isPlaying() ? stop() : play()))
 ui.update.addEventListener('click', reEvaluate)
+void loadSharedCode()
+addEventListener('hashchange', loadSharedCode)
+ui.share.addEventListener('click', async () => {
+    const url = new URL(location.href)
+    url.hash = await codeToHash(editor.state.doc.toString())
+    try {
+        await navigator.clipboard.writeText(url.href)
+        ui.status.textContent = 'Link copied'
+    } catch {
+        prompt('Copy this link', url.href)
+    }
+})
 ui.export.addEventListener('submit', event => {
     event.preventDefault()
     void exportFile()
