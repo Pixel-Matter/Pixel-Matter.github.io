@@ -1,3 +1,5 @@
+const e=`import {AllocationRule} from "./rule.js";
+
 const QUEUE_CAPACITY = 4096;
 const TRACE_WORDS = 74;
 const TRACE_BATCH_CAPACITY = 256;
@@ -5,9 +7,9 @@ const TRACE_IN_FLIGHT_CAPACITY = 2;
 const ENGINE_FUNCTIONS = [
     "uzx_init", "uzx_reset", "uzx_note_sound", "uzx_sound_length", "uzx_note_on", "uzx_note_off", "uzx_render",
     "uzx_audio_left", "uzx_audio_right", "uzx_trace_data", "uzx_trace_count", "uzx_trace_clear",
+    "uzx_samples_until_frame", "uzx_frame_voices", "uzx_set_owners",
     "uzx_psg_data", "uzx_psg_count", "uzx_psg_clear", // export.js reads these
 ];
-
 class UZXChipProcessor extends AudioWorkletProcessor {
     constructor(options) {
         super();
@@ -37,6 +39,7 @@ class UZXChipProcessor extends AudioWorkletProcessor {
         this.lastTracePostFrame = 0;
         this.transportStopped = false;
         this.disposed = false;
+        this.rule = null; // the pattern's own rule for who has the chip's channels, once the engine is there
         this.port.onmessage = event => this.receive(event.data);
         this.loadWasm();
     }
@@ -52,9 +55,10 @@ class UZXChipProcessor extends AudioWorkletProcessor {
             // public/engine.wasm is built separately, so it can be older than this file.
             const missing = ENGINE_FUNCTIONS.filter(name => typeof this.engine[name] !== "function");
             if (missing.length > 0)
-                throw new Error(`engine.wasm is out of date: it has no ${missing.join(", ")}. Rebuild the WASM engine.`);
+                throw new Error(\`engine.wasm is out of date: it has no \${missing.join(", ")}. Rebuild the WASM engine.\`);
             this.heapFloat = new Float32Array(this.memory.buffer);
             this.heapUint = new Uint32Array(this.memory.buffer);
+            this.rule = new AllocationRule(this.engine, message => this.port.postMessage({type: "allocate-error", message}));
             this.initializeEngine();
             this.port.postMessage({type: "ready", sampleRate});
         } catch (error) {
@@ -187,6 +191,8 @@ class UZXChipProcessor extends AudioWorkletProcessor {
             const oldGeneration = this.activeGeneration;
             this.publishTrace(frame, true);
             this.resetEngine(frame, command.frameRate);
+            // A generation can bring a rule of its own. Without one the engine allocates.
+            this.rule.set(command.allocate, command.instruments);
             this.activeGeneration = newGeneration;
             if (oldGeneration !== null)
                 this.discardGeneration(oldGeneration);
@@ -317,6 +323,8 @@ class UZXChipProcessor extends AudioWorkletProcessor {
                 if (untilNext > 0)
                     count = Math.min(count, untilNext);
             }
+            // With a rule, a render call starts or ends on a frame, so that the rule is asked before each one.
+            count = this.rule.prepare(count, sampleRate / this.frameRate);
             if (count > 0) {
                 this.render(count, output, offset);
                 offset += count;
@@ -328,3 +336,4 @@ class UZXChipProcessor extends AudioWorkletProcessor {
 }
 
 registerProcessor("uzx-chip", UZXChipProcessor);
+`;export{e as default};

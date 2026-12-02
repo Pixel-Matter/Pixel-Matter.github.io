@@ -21,8 +21,8 @@
       gtag("config", "G-4QQYBQ6M01");
     }
   </script>
-  <script type="module" crossorigin src="/krendel/assets/index-D_vsoR49.js"></script>
-  <link rel="stylesheet" crossorigin href="/krendel/assets/index-CmCeiVBs.css">
+  <script type="module" crossorigin src="/krendel/assets/index-zl2GdslL.js"></script>
+  <link rel="stylesheet" crossorigin href="/krendel/assets/index-L-BMuCKO.css">
 </head>
 <body>
   <header>
@@ -49,12 +49,16 @@
     <p id="error" role="alert" hidden></p>
 
     <aside>
+      <div class="splitter" role="separator" tabindex="0" aria-label="Panel size"></div>
       <div role="tablist" aria-label="Panel">
         <button type="button" role="tab" id="helpTab" aria-controls="help" aria-selected="true">Help</button>
+        <button type="button" role="tab" id="referenceTab" aria-controls="reference" aria-selected="false">Reference</button>
         <button type="button" role="tab" id="settingsTab" aria-controls="settings" aria-selected="false">Settings</button>
         <button type="button" role="tab" id="exportTab" aria-controls="export" aria-selected="false">Export</button>
       </div>
       <div id="help" role="tabpanel" aria-labelledby="helpTab"></div>
+      <!-- reference.js fills it from the functions' JSDoc comments when it first opens. -->
+      <div id="reference" role="tabpanel" aria-labelledby="referenceTab" hidden></div>
       <!-- As Strudel's settings: each one's name over its control. A name is an editor extension's in
            @strudel/codemirror, or one that settings.js keeps. -->
       <form id="settings" role="tabpanel" aria-labelledby="settingsTab" hidden>
@@ -136,7 +140,7 @@
           <label><input type="checkbox" name="isActiveLineHighlighted"> Highlight the cursor's line</label>
           <label><input type="checkbox" name="isPatternHighlightingEnabled"> Highlight playing events in the code</label>
           <label><input type="checkbox" name="isAutoCompletionEnabled"> Complete Strudel's functions</label>
-          <label><input type="checkbox" name="isTooltipEnabled"> Strudel's docs on Ctrl and hover</label>
+          <label><input type="checkbox" name="isTooltipEnabled"> Docs on Ctrl and hover</label>
           <label><input type="checkbox" name="isLineWrappingEnabled"> Wrap long lines</label>
           <label><input type="checkbox" name="isTabIndentationEnabled"> Tab indents</label>
           <label><input type="checkbox" name="isMultiCursorEnabled"> Multiple cursors with Cmd/Ctrl+click</label>
