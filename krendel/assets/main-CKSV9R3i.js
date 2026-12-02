@@ -11,6 +11,7 @@ import { encodePsg, encodeWav, renderChip } from './export.js'
 import processorUrl from './processor.js?worker&url'
 import { Scheduler } from './scheduler.js'
 import { showSettings } from './settings.js'
+import { Patterns, showPatterns } from './patterns.js'
 import { instrumentNames, noteSound, withInstrument } from './sound.js'
 import { ScoreView, showInstruments } from './score-view.js'
 import { errorRange, stackOffset } from './locate.js'
@@ -62,7 +63,7 @@ $: cat(
 
 const ui = Object.fromEntries(
     ['editor', 'play', 'playLabel', 'stopLabel', 'update', 'share', 'status', 'error', 'legend', 'score', 'ownership',
-        'help', 'reference', 'referenceTab', 'settings', 'chipSettings', 'export', 'exportStatus']
+        'help', 'patterns', 'reference', 'referenceTab', 'settings', 'chipSettings', 'export', 'exportStatus']
         .map(id => [id, document.getElementById(id)]),
 )
 for (const el of document.querySelectorAll('.version')) el.textContent = version
@@ -73,7 +74,7 @@ showInstruments(ui.legend, instrumentNames({}))
 // The panel shows help.md, with its headings a level under the page's.
 marked.use({ walkTokens: token => { if (token.type === 'heading') token.depth++ } })
 ui.help.innerHTML = marked.parse(help)
-// The panel's tabs: the help, the reference, the settings and the export.
+// The panel's tabs: the help, the patterns, the reference, the settings and the export.
 const tabs = document.querySelectorAll('[role=tab]')
 for (const tab of tabs) {
     tab.addEventListener('click', () => {
@@ -184,19 +185,11 @@ let heardGeneration
 let sourceNotes = []
 let announcements = []
 
-// The browser keeps the code through a reload and a new version of the page. Storage may be blocked: then
-// the page works without it.
-const savedCode = 'krendel.code'
-function storedCode() {
-    try {
-        return localStorage.getItem(savedCode)
-    } catch {
-        return null
-    }
-}
+// The browser keeps the patterns through a reload and a new version of the page.
+const patterns = new Patterns(example)
 
 // A shared link has the code in its hash: \`~\` and the id that the share service (share/worker.js) keeps the code
-// under, or, without the service, the code's UTF-8, deflated, in URL-safe base64. It replaces the kept code, on
+// under, or, without the service, the code's UTF-8, deflated, in URL-safe base64. It opens as a new pattern, on
 // load and when a link is pasted into an open page, and the hash goes, so that a reload keeps the edits.
 const shareService = import.meta.env.VITE_SHARE_URL
 const shareTimeout = 5000
@@ -239,17 +232,18 @@ async function loadSharedCode() {
     } catch {
         return // a broken link leaves the code as it is
     }
+    patterns.add(code)
+    loadCode(code)
+}
+function loadCode(code) {
     editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: code } })
 }
 
 const editor = initEditor({
     root: ui.editor,
-    initialCode: storedCode() || example, // an emptied editor gets the example back
+    initialCode: patterns.active.code,
     onChange: update => {
-        if (!update.docChanged) return
-        try {
-            localStorage.setItem(savedCode, update.state.doc.toString())
-        } catch {}
+        if (update.docChanged) patterns.save(update.state.doc.toString())
     },
     onEvaluate: () => {
         playOrUpdate()
@@ -261,6 +255,7 @@ const editor = initEditor({
     },
 })
 editor.contentDOM.setAttribute('aria-label', 'Strudel pattern source')
+showPatterns(ui.patterns, patterns, loadCode)
 // The chip's settings take effect with the next Play, the output at once. The piano roll takes the theme's
 // colors as it draws, which it does only while playing or after a resize.
 const drawScore = () => view.draw(transport.active ? engine.outputFrame : 0, engine.sampleRate || 48000)
