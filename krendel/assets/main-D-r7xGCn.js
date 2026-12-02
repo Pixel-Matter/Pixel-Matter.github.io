@@ -195,8 +195,12 @@ function storedCode() {
     }
 }
 
-// A shared link has the code in its hash: its UTF-8, deflated, in URL-safe base64. It replaces the kept code, on
+// A shared link has the code in its hash: \`~\` and the id that the share service (share/worker.js) keeps the code
+// under, or, without the service, the code's UTF-8, deflated, in URL-safe base64. It replaces the kept code, on
 // load and when a link is pasted into an open page, and the hash goes, so that a reload keeps the edits.
+const shareService = import.meta.env.VITE_SHARE_URL
+const shareTimeout = 5000
+const shareLimit = 32 * 1024 // bytes of UTF-8: share/worker.js has the same limit and refuses more
 const piped = (data, stream) => new Response(new Blob([data]).stream().pipeThrough(stream))
 async function codeToHash(code) {
     const bytes = new Uint8Array(await piped(code, new CompressionStream('deflate-raw')).arrayBuffer())
@@ -207,13 +211,31 @@ async function hashToCode(hash) {
     const bytes = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
     return piped(bytes, new DecompressionStream('deflate-raw')).text()
 }
+async function codeToLink(code) {
+    if (shareService) {
+        try {
+            const signal = AbortSignal.timeout(shareTimeout)
+            const response = await fetch(shareService, { method: 'POST', body: code, signal })
+            if (response.ok) return '~' + (await response.text())
+        } catch {
+            // the long link needs no service
+        }
+    }
+    return codeToHash(code)
+}
+async function linkToCode(hash) {
+    if (hash[0] !== '~') return hashToCode(hash)
+    const response = await fetch(new URL(hash.slice(1), shareService), { signal: AbortSignal.timeout(shareTimeout) })
+    if (!response.ok) throw new Error(response.statusText)
+    return response.text()
+}
 async function loadSharedCode() {
     const hash = location.hash.slice(1)
     if (!hash) return
     history.replaceState(null, '', location.pathname + location.search)
     let code
     try {
-        code = await hashToCode(hash)
+        code = await linkToCode(hash)
     } catch {
         return // a broken link leaves the code as it is
     }
@@ -533,8 +555,15 @@ ui.update.addEventListener('click', reEvaluate)
 void loadSharedCode()
 addEventListener('hashchange', loadSharedCode)
 ui.share.addEventListener('click', async () => {
+    const code = editor.state.doc.toString()
+    const size = new TextEncoder().encode(code).length
+    if (size > shareLimit) {
+        showError({ message: \`The code is too long to share: \${Math.ceil(size / 1024)} KB, and the limit is 32 KB.\` })
+        return
+    }
+    showError()
     const url = new URL(location.href)
-    url.hash = await codeToHash(editor.state.doc.toString())
+    url.hash = await codeToLink(code)
     try {
         await navigator.clipboard.writeText(url.href)
         ui.status.textContent = 'Link copied'
