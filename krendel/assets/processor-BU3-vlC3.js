@@ -58,7 +58,7 @@ class UZXChipProcessor extends AudioWorkletProcessor {
                 throw new Error(\`engine.wasm is out of date: it has no \${missing.join(", ")}. Rebuild the WASM engine.\`);
             this.heapFloat = new Float32Array(this.memory.buffer);
             this.heapUint = new Uint32Array(this.memory.buffer);
-            this.rule = new AllocationRule(this.engine, message => this.port.postMessage({type: "allocate-error", message}));
+            this.rule = new AllocationRule(this.engine, (message, stack) => this.port.postMessage({type: "allocate-error", message, stack}));
             this.initializeEngine();
             this.port.postMessage({type: "ready", sampleRate});
         } catch (error) {

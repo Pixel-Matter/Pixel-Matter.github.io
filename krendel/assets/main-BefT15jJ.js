@@ -13,6 +13,9 @@ import { Scheduler } from './scheduler.js'
 import { showSettings } from './settings.js'
 import { instrumentNames, noteSound, withInstrument } from './sound.js'
 import { ScoreView, showInstruments } from './score-view.js'
+import { errorRange, stackOffset } from './locate.js'
+import { RULE_PREFIX } from './rule.js'
+import { setDiagnostics } from '@codemirror/lint'
 import { docTooltip, loadReferenceDocs, showReference } from './reference.js'
 import help from './help.md?raw'
 import logo from './icon.svg?raw'
@@ -161,7 +164,14 @@ ui.referenceTab.addEventListener('click', async () => showReference(ui.reference
 // Strudel's setting for its docs on Ctrl and hover shows the reference's docs, which have Krendel's too.
 extensions.isTooltipEnabled = on => (on ? docTooltip(getDocs) : [])
 const audioTime = () => engine.currentFrame / engine.sampleRate
-const evaluator = strudel.repl({ transpiler, getTime: audioTime })
+let transpiled = {} // the last code the transpiler took, its \`source\`, with the \`output\` it made of it
+const transpile = (source, options) => {
+    transpiled = { source }
+    const result = transpiler(source, options)
+    transpiled.output = result.output
+    return result
+}
+const evaluator = strudel.repl({ transpiler: transpile, getTime: audioTime })
 const toFrame = seconds => Math.round(seconds * engine.sampleRate)
 
 let tempo = 0.5 // cycles a second: the last evaluated code's, for code that doesn't set it
@@ -238,9 +248,17 @@ const settings = showSettings(ui.settings, editor, (name, value) => {
 })
 engine.setOutput(settings.output).catch(showError)
 
+/** Shows an error below the code, or none. An error of the code as it is in the editor has its line and column,
+    and its place in the code underlined. */
 function showError(error) {
+    const { doc } = editor.state
+    const range = error && doc.toString() === transpiled.source ? errorRange(error, transpiled) : undefined
+    const line = range && doc.lineAt(range.from)
+    // The parser's message ends with its own line and column, which counts columns from 0.
+    const message = (error?.message ?? '').replace(range ? / \\(\\d+:\\d+\\)$/ : '', '')
     ui.error.hidden = !error
-    ui.error.textContent = error?.message ?? ''
+    ui.error.textContent = line ? \`\${message} (line \${line.number}:\${range.from - line.from + 1})\` : message
+    editor.dispatch(setDiagnostics(editor.state, range ? [{ ...range, severity: 'error', message }] : []))
 }
 
 /** Whether the transport button stops: a pattern plays or is about to. */
@@ -336,6 +354,7 @@ async function evaluate() {
     evaluator.setCps(tempo)
     const defined = defining = { instruments: {}, fps: globalThis.fps = defaultFps }
     const pattern = await evaluator.evaluate(code, false)
+    transpiled.allocate = defined.allocate
     if (!pattern) throw evaluator.state.evalError ?? new Error('Pattern evaluation failed')
     // setfpb counts the tempo in frames, whichever of it and setfps the code calls first.
     const cps = defined.cycleFrames ? defined.fps / defined.cycleFrames : evaluator.scheduler.cps
@@ -501,7 +520,11 @@ engine.onStatus = status => {
     if (status.type === 'overflow') {
         showError(new Error('The chip command queue overflowed and released its voices.'))
     } else if (status.type === 'allocate-error') {
-        showError(new Error(status.message))
+        // The rule's source is a part of the transpiler's output, and its error's stack counts from its start.
+        const { output, allocate: rule } = transpiled
+        const at = rule && stackOffset(status.stack, rule, RULE_PREFIX.length)
+        const outputOffset = at === undefined || !output?.includes(rule) ? undefined : output.indexOf(rule) + at
+        showError(Object.assign(new Error(status.message), { outputOffset }))
     }
 }
 engine.onError = showError

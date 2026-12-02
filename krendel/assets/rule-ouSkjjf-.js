@@ -9,9 +9,12 @@ const TONE = 1, NOISE = 2, ENVELOPE = 4, ENVDRIVE = 8, RELEASED = 16;
 /** What a rule returned for a channel or a generator, as a voice's ID: a voice, its ID, or nothing. */
 const ownerId = owner => owner == null ? 0 : (typeof owner === "object" ? owner.id : owner) >>> 0;
 
+/** What the code that makes a rule's function has before the rule's source. */
+export const RULE_PREFIX = '"use strict"; return (';
+
 export class AllocationRule {
-    /** \`engine\` is the WASM instance's exports. \`report(message)\` hears what goes wrong, once for each rule set:
-        a rule that fails every frame would flood it. */
+    /** \`engine\` is the WASM instance's exports. \`report(message, stack)\` hears what goes wrong, once for each rule
+        set: a rule that fails every frame would flood it. \`stack\` is that of an error the rule threw. */
     constructor(engine, report) {
         this.engine = engine;
         this.report = report;
@@ -36,7 +39,7 @@ export class AllocationRule {
         if (typeof source !== "string")
             return;
         try {
-            const rule = new Function(\`"use strict"; return (\${source})\`)();
+            const rule = new Function(\`\${RULE_PREFIX}\${source})\`)();
             if (typeof rule !== "function")
                 throw new Error("it is not a function");
             this.allocate = rule;
@@ -57,11 +60,11 @@ export class AllocationRule {
         return Math.min(count, untilFrame || Math.max(1, Math.floor(frameSamples)));
     }
 
-    fail(message) {
+    fail(message, stack) {
         const first = !this.reported;
         this.reported = true;
         if (first)
-            this.report(message);
+            this.report(message, stack);
     }
 
     /** A rule that throws is dropped, and a frame whose owners the engine refuses is allocated by the engine. */
@@ -94,7 +97,8 @@ export class AllocationRule {
             owners = this.allocate(this.voices, this.held) ?? {};
         } catch (error) {
             this.allocate = null;
-            this.fail(\`allocate()'s function failed, so the chip allocates as usual: \${error?.message ?? error}\`);
+            this.fail(\`allocate()'s function failed, so the chip allocates as usual: \${error?.message ?? error}\`,
+                error?.stack);
             return;
         }
         const a = ownerId(owners.a), b = ownerId(owners.b), c = ownerId(owners.c);
