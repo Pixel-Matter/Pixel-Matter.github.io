@@ -1,4 +1,4 @@
-const e=`import { Pattern, registerControl } from '@strudel/core'
+const e=`import { Pattern, note, register, registerControl } from '@strudel/core'
 
 // The chip's switches have Studio's names for them, as uZX's tools/krendel/uzx.mjs does. \`envelope\` and \`envshape\` are
 // longer because Strudel has its own \`env\` and \`shape\`, which mean something else.
@@ -79,6 +79,14 @@ const names = [
 
 /** Functions for the evaluation scope. Registering also adds each as a Pattern method. */
 export const controls = Object.assign({}, ...names.map(name => registerControl(name)))
+
+/** Moves the note's pitch by semitones, which may be a fraction: \`.detune(x)\` is \`.add(note(x))\`. It replaces
+    Strudel's \`detune\`, which is for its own synths. The chip's periods are whole numbers, so a high tone or a low
+    envelope moves in coarse steps.
+    @tags pitch
+    @param {number | Pattern} semitones how far up, or down if negative
+    @example note("b1 d2").detune(0.1) */
+export const detune = register('detune', (semitones, pattern) => pattern.add(note(semitones)))
 
 /** 1 or 0, a tracker's N: the chip's noise, at \`noiseperiod\`. Krendel takes Strudel's control for it.
     @name noise

@@ -5,7 +5,7 @@ import { transpiler } from '@strudel/transpiler'
 import { extensions, flash, initEditor, updateMiniLocations, highlightMiniLocations } from '@strudel/codemirror'
 import { marked } from 'marked'
 import { ChipAudio, loadEngineModule } from './audio.js'
-import { controls } from './controls.js'
+import { controls, detune } from './controls.js'
 import { encodePsg, encodeWav, renderChip } from './export.js'
 // The worklet imports rule.js, so the build has to bundle it: as a file by itself it would lose the import.
 import processorUrl from './processor.js?worker&url'
@@ -155,7 +155,7 @@ function allocate(rule) {
 }
 
 // Krendel's functions for a pattern's code. The reference shows the JSDoc comment of each.
-const krendelScope = { ...controls, instrument, setfps, setfpb, allocate, fps: defaultFps }
+const krendelScope = { ...controls, detune, instrument, setfps, setfpb, allocate, fps: defaultFps }
 const scope = strudel.evalScope(strudel, mini, tonal, krendelScope)
 // The docs load once, for the tab or the editor's tooltip, whichever wants them first.
 let docs
