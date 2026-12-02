@@ -94,11 +94,17 @@ export class ScoreView {
     clear() {
         this.notes = []
         this.trace = []
+        this.noteColors = new Map() // a note's own color, from .color(), by its occurrence
     }
 
     addNote(note) {
         this.notes.push(note)
         if (this.notes.length > maxNotes) this.notes.shift()
+        // The canvas keeps its last color when it gets one that it can't read, so a wrong name has no color here.
+        if (typeof note.color === 'string' && CSS.supports('color', note.color)) {
+            this.noteColors.set(note.occurrence, note.color)
+            if (this.noteColors.size > maxNotes) this.noteColors.delete(this.noteColors.keys().next().value)
+        }
     }
 
     cutScoreAt(frame) {
@@ -166,7 +172,7 @@ export class ScoreView {
         for (const note of future) {
             const left = x(Math.max(note.frame, now))
             const right = Math.min(width, x(note.end))
-            ctx.fillStyle = this.noteColor(note.instrument)
+            ctx.fillStyle = this.noteColor(note.occurrence, note.instrument)
             ctx.fillRect(left, y(note.pitch) - barHeight / 2, Math.max(1, right - left - 1), barHeight)
         }
 
@@ -174,7 +180,7 @@ export class ScoreView {
             const allocated = new Set(Object.values(record.owners))
             for (const voice of record.voices) {
                 const middle = y(voice.pitch)
-                const color = this.noteColor(voice.instrument)
+                const color = this.noteColor(voice.id, voice.instrument)
                 if (allocated.has(voice.id)) {
                     const thickness = Math.max(2, barHeight * Math.sqrt(voice.level))
                     ctx.fillStyle = color
@@ -225,7 +231,7 @@ export class ScoreView {
         })
         segments.forEach((lane, i) => {
             for (const { voice, left, right } of lane) {
-                ctx.fillStyle = this.noteColor(voice.instrument)
+                ctx.fillStyle = this.noteColor(voice.id, voice.instrument)
                 ctx.fillRect(left, i * row + 5, right - left, row - 10)
                 const pitch = pitchLabel(Math.round(voice.pitch))
                 if (right - left >= ctx.measureText(pitch).width + 9) {
@@ -245,8 +251,9 @@ export class ScoreView {
         ctx.fillRect(playhead, 0, 1, height)
     }
 
-    noteColor(instrument) {
-        return this.colors.note || colorOf(instrument)
+    /** A note's own color, then the theme's for every note, then its instrument's. */
+    noteColor(occurrence, instrument) {
+        return this.noteColors.get(occurrence) || this.colors.note || colorOf(instrument)
     }
 
     eachInterval(heard, { earliest, now, rate, x }, draw) {

@@ -310,7 +310,7 @@ let batchPending = false
     sound. Throws for controls that the sound can't take. */
 function noteOf(hap, entry) {
     const { instrument, controls } = withInstrument(hap.value ?? {}, entry.instruments)
-    const { note, freq, gain = 1, velocity = 1 } = controls
+    const { note, freq, gain = 1, velocity = 1, color } = controls
     if (note === undefined && freq === undefined) return
     const pitch = note === undefined
         ? strudel.freqToMidi(Number(freq))
@@ -318,7 +318,7 @@ function noteOf(hap, entry) {
     const level = Math.max(0, Math.min(1, Number(velocity) * Number(gain)))
     if (!Number.isFinite(pitch) || pitch < 0 || pitch > 127 || !(level > 0)) return
     const sound = noteSound(controls, { pitch, scale: hap.context.scale, fps: entry.fps })
-    return { instrument, pitch, velocity: level, sound }
+    return { instrument, pitch, velocity: level, sound, color }
 }
 
 function scheduleNote(hap, entry, targetSeconds, durationSeconds, cutoffSeconds) {
