@@ -12,7 +12,10 @@ const ownerLanes = [
 const pitches = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 const maxNotes = 2048
 const maxRecords = 512
-const pitchLabel = pitch => pitches[pitch % 12] + (Math.floor(pitch / 12) - 1)
+const pitchLabel = pitch => pitches[((pitch % 12) + 12) % 12] + (Math.floor(pitch / 12) - 1)
+// A pitch outside MIDI's notes, as a tone's shortest periods and an envelope's long ones have, is drawn at the roll's
+// edge: the roll keeps its scale.
+const onRoll = pitch => Math.max(0, Math.min(127, pitch))
 // The roll's colors follow the editor's theme. A theme can set its own in the page's style, \`--roll-past\` and so
 // on. Otherwise the roll has the theme's background, and for each of these the share of its foreground mixed in.
 const foregroundShares = { past: 0, future: 0.04, beat: 0.1, octave: 0.2, label: 0.6, playhead: 0.85, restart: 1 }
@@ -152,13 +155,13 @@ export class ScoreView {
         this.drawBackground(surface, axis)
         const future = this.notes.filter(note => note.end > now && note.frame < now + futureSeconds * rate)
         const visiblePitches = [
-            ...heard.flatMap(record => record.voices.map(voice => voice.pitch)),
-            ...future.map(note => note.pitch),
+            ...heard.flatMap(record => record.voices.map(voice => onRoll(voice.pitch))),
+            ...future.map(note => onRoll(note.pitch)),
         ]
         const low = Math.min(33, Math.floor(Math.min(...visiblePitches)) - 1)
         const high = Math.max(71, Math.ceil(Math.max(...visiblePitches)) + 1)
         const step = height / (high - low + 1)
-        const y = pitch => height - (pitch - low + 0.5) * step
+        const y = pitch => height - (onRoll(pitch) - low + 0.5) * step
         const barHeight = Math.max(3, step * 0.78)
 
         for (let pitch = Math.max(0, low); pitch <= high; pitch++) {

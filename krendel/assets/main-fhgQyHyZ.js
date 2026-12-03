@@ -5,14 +5,16 @@ import { transpiler } from '@strudel/transpiler'
 import { extensions, flash, initEditor, updateMiniLocations, highlightMiniLocations } from '@strudel/codemirror'
 import { marked } from 'marked'
 import { ChipAudio, loadEngineModule } from './audio.js'
-import { controls, detune } from './controls.js'
+import { controls } from './controls.js'
 import { encodePsg, encodeWav, renderChip } from './export.js'
 // The worklet imports rule.js, so the build has to bundle it: as a file by itself it would lose the import.
 import processorUrl from './processor.js?worker&url'
 import { Scheduler } from './scheduler.js'
 import { showSettings } from './settings.js'
 import { Patterns, showPatterns } from './patterns.js'
-import { instrumentNames, noteSound, withInstrument } from './sound.js'
+import {
+    checkPeriods, highestPitch, instrumentNames, lowestPitch, noteSound, playedPitch, tonePitches, withInstrument,
+} from './sound.js'
 import { ScoreView, showInstruments } from './score-view.js'
 import { errorRange, stackOffset } from './locate.js'
 import { RULE_PREFIX } from './rule.js'
@@ -40,9 +42,9 @@ const lead = p => p.N(1).noisehold(2*f).decay(6*f).sustain(.6)
 const bendLead = p => lead(p).penv(-5).pdecay(12*f)
 
 // instrument() names controls for s("name"). A drum has its own note and the highest priority.
-// The kick is a tracker sample: a table has a value for each frame, here the tone's period and the volume.
-instrument("kick", note("c2").periods("512:768:1024:1152:1152:1280:1408:1536:1664")
-  .vols("15:14:12:10:8:6:4:2:1:0").N(1).noisehold(f).noiseperiod(8).prio(2))
+// The kick is a tracker sample: a list has a value for each frame, here the tone's period and the volume.
+instrument("kick", period("512:768:1024:1152:1152:1280:1408:1536:1664")
+  .vol("15:14:12:10:8:6:4:2:1:0").N(1).noisehold(f).noiseperiod(8).prio(2))
 instrument("snare", note("a3").penv(12).pdecay(2*f).N(1).noiseperiod(8).decay(7*f).prio(2))
 instrument("hat", note("c6").T(0).N(1).noiseperiod(1).decay(2*f).prio(2))
 
@@ -155,7 +157,7 @@ function allocate(rule) {
 }
 
 // Krendel's functions for a pattern's code. The reference shows the JSDoc comment of each.
-const krendelScope = { ...controls, detune, instrument, setfps, setfpb, allocate, fps: defaultFps }
+const krendelScope = { ...controls, instrument, setfps, setfpb, allocate, fps: defaultFps }
 const scope = strudel.evalScope(strudel, mini, tonal, krendelScope)
 // The docs load once, for the tab or the editor's tooltip, whichever wants them first.
 let docs
@@ -306,18 +308,23 @@ function stage(entry) {
 let commands = []
 let batchPending = false
 
-/** The note a hap of \`entry\` plays, as the fields of the engine's gate command, or nothing for a hap that doesn't
-    sound. Throws for controls that the sound can't take. */
-function noteOf(hap, entry) {
+/** The note a hap of \`entry\` plays on a chip at \`chipClock\` Hz, as the fields of the engine's gate command, or
+    nothing for a hap that doesn't sound. Throws for controls that the sound can't take. */
+function noteOf(hap, entry, chipClock) {
     const { instrument, controls } = withInstrument(hap.value ?? {}, entry.instruments)
-    const { note, freq, gain = 1, velocity = 1, color } = controls
-    if (note === undefined && freq === undefined) return
-    const pitch = note === undefined
-        ? strudel.freqToMidi(Number(freq))
-        : (typeof note === 'number' ? note : strudel.noteToMidi(note))
-    const level = Math.max(0, Math.min(1, Number(velocity) * Number(gain)))
-    if (!Number.isFinite(pitch) || pitch < 0 || pitch > 127 || !(level > 0)) return
-    const sound = noteSound(controls, { pitch, scale: hap.context.scale, fps: entry.fps })
+    const { note, gain = 1, velocity = 1, color } = controls
+    // A period or a frequency is the pitch, and its first frame's is the note's on the piano roll.
+    const [first, ...later] = tonePitches(controls, chipClock)
+    if (note === undefined && first === undefined) return
+    const pitch = playedPitch(controls,
+        first ?? (typeof note === 'number' ? note : strudel.noteToMidi(note)), chipClock)
+    // A list of gains is a table, which the engine applies frame by frame.
+    const level = Math.max(0, Math.min(1, Number(velocity) * (Array.isArray(gain) ? 1 : Number(gain))))
+    if (!(level > 0)) return
+    checkPeriods(controls, [pitch, ...later], chipClock)
+    // A noise alone has no period to check, and the engine takes no pitch beyond these.
+    if (!Number.isFinite(pitch) || pitch < lowestPitch || pitch > highestPitch) return
+    const sound = noteSound(controls, { pitch, scale: hap.context.scale, fps: entry.fps, clock: chipClock })
     return { instrument, pitch, velocity: level, sound, color }
 }
 
@@ -325,7 +332,7 @@ function scheduleNote(hap, entry, targetSeconds, durationSeconds, cutoffSeconds)
     if (!(durationSeconds > 0) || !Number.isFinite(durationSeconds)) return
     let played
     try {
-        played = noteOf(hap, entry)
+        played = noteOf(hap, entry, engine.chipClock)
     } catch (error) {
         showError(error)
         return
@@ -464,13 +471,13 @@ async function stop() {
 
 /** The engine's commands for the cycles of \`entry\` from \`begin\` to \`end\`, with a cycle's start counted in samples
     from \`begin\`, and how many samples the cycles last. A note that is still open at the end is cut there. */
-function cycleCommands(entry, begin, end, sampleRate) {
+function cycleCommands(entry, begin, end, sampleRate, chipClock) {
     const frames = Math.round((end - begin) / entry.cps * sampleRate)
     const commands = []
     for (const hap of query(entry, begin, end)) {
         const seconds = (hap.whole?.begin - begin) / entry.cps
         const duration = hap.duration / entry.cps
-        const played = hap.hasOnset() && duration > 0 && Number.isFinite(duration) && noteOf(hap, entry)
+        const played = hap.hasOnset() && duration > 0 && Number.isFinite(duration) && noteOf(hap, entry, chipClock)
         if (!played) continue
         const frame = Math.round(seconds * sampleRate)
         const offFrame = Math.max(frame + 1, Math.round((seconds + duration) * sampleRate))
@@ -509,9 +516,10 @@ async function exportFile() {
         // longer exports are needed.
         if ((end - begin) / entry.cps > 20 * 60) throw new Error('An export is 20 minutes long at most')
         await new Promise(resolve => setTimeout(resolve, 50)) // the page shows the status first
-        const { commands, frames } = cycleCommands(entry, begin, end, sampleRate)
+        const chipClock = Number(settings.clock)
+        const { commands, frames } = cycleCommands(entry, begin, end, sampleRate, chipClock)
         const { pcm, psg } = renderChip(wasmModule, {
-            sampleRate, isYm: settings.chip === 'ym', chipClock: Number(settings.clock), fps: entry.fps, commands, frames,
+            sampleRate, isYm: settings.chip === 'ym', chipClock, fps: entry.fps, commands, frames,
             allocate: entry.allocate, instruments: instrumentNames(entry.instruments),
         })
         const stamp = new Date().toISOString().slice(0, 19).replace(/\\D/g, '-')
