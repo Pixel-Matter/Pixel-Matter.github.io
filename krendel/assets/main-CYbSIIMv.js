@@ -321,7 +321,8 @@ function noteOf(hap, entry, chipClock) {
     // A list of gains is a table, which the engine applies frame by frame.
     const level = Math.max(0, Math.min(1, Number(velocity) * (Array.isArray(gain) ? 1 : Number(gain))))
     if (!(level > 0)) return
-    checkPeriods(controls, [pitch, ...later], chipClock)
+    const detune = Array.isArray(controls.detune) ? 0 : Number(controls.detune) || 0
+    checkPeriods(controls, [pitch, ...later.map(tone => tone + detune)], chipClock)
     // A noise alone has no period to check, and the engine takes no pitch beyond these.
     if (!Number.isFinite(pitch) || pitch < lowestPitch || pitch > highestPitch) return
     const sound = noteSound(controls, { pitch, scale: hap.context.scale, fps: entry.fps, clock: chipClock })

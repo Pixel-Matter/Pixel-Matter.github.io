@@ -151,7 +151,9 @@ export function noteSound(v, { pitch, scale, fps, clock }) {
     // A table has a value for each frame. The chip has 16 volumes; the tone is its period, or a frequency in Hz.
     const levels = steps('vol', v.vol, maxTableSteps).map(volume => volume / 15)
     // One pitch is the note's own, which the page gives as \`pitch\`: a table is for more.
-    const tones = tonePitches(v, clock)
+    // One detune moves them all, as it moves the note's own; a list of detunes the engine adds.
+    const detune = Array.isArray(v.detune) ? 0 : number(v.detune, 0)
+    const tones = tonePitches(v, clock).map(tone => tone + detune)
     if (tones.length < 2) tones.length = 0
 
     const sound = new Float32Array(soundLength)
