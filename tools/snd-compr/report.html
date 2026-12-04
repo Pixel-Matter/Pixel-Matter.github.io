@@ -33,6 +33,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
 main.text { max-width: none; }
 main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
 main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > p:has(img) { max-width: 860px; }
+img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
 main.text > hr { border: 0; border-top: 1px solid var(--line); }
 h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-size: 19px; margin: 32px 0 8px; }
@@ -64,7 +66,7 @@ audio { height: 32px; width: 240px; display: block; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="ideas.html">Идеи из обзора</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main class="text">
 <h1>Сжатие звука для 4-битного ЦАП AY (ZX Spectrum 128)</h1>
 <p>Исследование: насколько сильно можно сжать голос, который проигрывается через
@@ -454,11 +456,14 @@ STOI волновых кодеков на 0.02–0.04 на 5186 Гц без из
 </code></pre>
 <pre><code class="language-bash">python tools/report.py
 </code></pre>
+<pre><code class="language-bash">python tools/figures.py
+</code></pre>
 <pre><code class="language-bash">python tools/site.py
 </code></pre>
 <p><code>tools/bench.py</code> считает все корпуса (или названные: <code>speech</code>, <code>piano</code>, <code>band</code>),
 пишет <code>results/&lt;корпус&gt;.json</code> и MP3 в <code>site/audio/</code>. <code>tools/report.py</code> собирает
-<code>results/results.md</code>, <code>tools/site.py</code> — страницы в <code>site/</code>.
+<code>results/results.md</code>, <code>tools/figures.py</code> рисует схемы работы кодеков в <code>docs/img/</code>,
+<code>tools/site.py</code> собирает страницы в <code>site/</code>.
 Выкладка: содержимое <code>site/</code> копируется в <code>tools/snd-compr/</code> репозитория сайта
 (Pixel-Matter/Pixel-Matter.github.io); <code>tools/site.py --head ФАЙЛ</code> вставляет в страницы
 его <code>_includes/head-custom.html</code>.

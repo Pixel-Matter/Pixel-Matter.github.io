@@ -33,6 +33,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
 main.text { max-width: none; }
 main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
 main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > p:has(img) { max-width: 860px; }
+img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
 main.text > hr { border: 0; border-top: 1px solid var(--line); }
 h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-size: 19px; margin: 32px 0 8px; }
@@ -64,7 +66,7 @@ audio { height: 32px; width: 240px; display: block; }
 </style>
 </head>
 <body>
-<nav><a href="index.html" aria-current="page">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="ideas.html">Идеи из обзора</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html" aria-current="page">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main>
 <h1>Сжатие звука для 4-битного ЦАП AY</h1>
 <p>Сравнение кодеков для звука, который ZX Spectrum 128 проигрывает через регистр громкости AY-3-8910 как через 4-битный логарифмический ЦАП. Все записи на странице получены эмуляцией AY. Сжатие считается к PCM 4 бита на той же частоте дискретизации. T/отсчёт и MIPS — оценка нагрузки декодера на Z80. Название кодека ведёт к его описанию; меры описаны в разделе <a href="metrics.html">«Метрики»</a>, выводы — в <a href="report.html">отчёте</a>.</p>
