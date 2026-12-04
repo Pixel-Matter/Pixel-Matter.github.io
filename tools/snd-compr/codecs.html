@@ -13,7 +13,8 @@ gtag("js", new Date());
 gtag("config", "G-4QQYBQ6M01");
 </script>
 <style>
-/* layout: sticky bar with the fragment choice; one table per sample rate; docs as a text column */
+/* layout: sticky bar with the fragment choice; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
 :root {
   --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
   --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -29,7 +30,10 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-
 nav a { text-decoration: none; }
 nav a[aria-current] { color: var(--ink); font-weight: 600; }
 main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
-main.text { max-width: 860px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
 h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-size: 19px; margin: 32px 0 8px; }
 h3 { font-size: 16px; margin: 24px 0 6px; }
@@ -50,6 +54,7 @@ audio { height: 32px; width: 240px; display: block; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
        margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar > [hidden] { display: none; }
 .choice { display: flex; flex-wrap: wrap; gap: 6px; }
 .choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
 .choice input { position: absolute; opacity: 0; }
@@ -59,7 +64,7 @@ audio { height: 32px; width: 240px; display: block; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html" aria-current="page">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html" aria-current="page">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="ideas.html">Идеи из обзора</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main class="text">
 <h1>Кодеки</h1>
 <p>По разделу на каждый проверенный кодек: идея, формат потока, работа декодера,
@@ -67,189 +72,191 @@ audio { height: 32px; width: 240px; display: block; }
 <p>Общее для всех:</p>
 <ul>
 <li>Декодер выдаёт один код громкости AY (0..15) на отсчёт. Отсчёт длится 3 кванта
-  по 228 T (5186 Гц) или 4 кванта (3889 Гц).</li>
+по 228 T (5186 Гц) или 4 кванта (3889 Гц).</li>
 <li>Вход кодера — <code>Target</code> из <code>sndcompr/prep.py</code>: цель ЦАП <code>y</code> в амплитудах 0..1
-  (подготовка wav2ays, отображение <code>antidc</code>) и речевая составляющая <code>speech</code>.</li>
+(подготовка wav2ays, отображение <code>antidc</code>) и речевая составляющая <code>speech</code>.</li>
 <li>Ошибка везде считается в амплитудах ЦАП: <code>LEVELS[код] − y</code>. Уровни AY идут с
-  шагом около 3 дБ, поэтому ошибка в один код внизу шкалы стоит мало, вверху — много.</li>
+шагом около 3 дБ, поэтому ошибка в один код внизу шкалы стоит мало, вверху — много.</li>
 <li>Таблицы и книги обучены на всех шести клипах (94 с) и общие для них. Оценки —
-  среднее по четырём тестовым клипам.</li>
+среднее по четырём тестовым клипам.</li>
 <li>Такты декодеров — мои оценки по набору операций, кодом Z80 не проверены.</li>
 <li>Сжатие считается к PCM 4 бита на той же частоте дискретизации. MIPS — нагрузка
-  декодера: T/отсчёт × частота / 7 T на команду.</li>
-<li>Метрики описаны в <a href="metrics.html">metrics.md</a>, прогон — <code>tools/bench.py</code>,
-  полная таблица — <a href="index.html">../results/results.md</a>.</li>
-<li>Числа в этом документе — для речи. Результаты на музыке: <a href="music.html">music.md</a>.</li>
+декодера: T/отсчёт × частота / 7 T на команду.</li>
+<li>Метрики описаны в разделе <a href="metrics.html">«Метрики»</a>, прогон — <code>tools/bench.py</code>,
+<a href="index.html">полная таблица результатов</a>.</li>
+<li>Числа в этом документе — для речи без подъёма ВЧ. Есть отдельные разделы:
+<a href="music.html">результаты на музыке</a> и <a href="ideas.html">проверка идей из обзора</a>
+(подъём ВЧ, окраска шума, короткие записи).</li>
 </ul>
 <p>Сводка, речь, 5186 Гц:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
 <th>кодек</th>
-<th style="text-align: right;">бит/отсчёт</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">сжатие</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">T/отсчёт</th>
-<th style="text-align: right;">MIPS</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">бит/отсчёт</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">сжатие</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">T/отсчёт</th>
+<th style="text-align:right">MIPS</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>PCM 4 бита, ближайший уровень</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">2593</td>
-<td style="text-align: right;">×1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">46–86</td>
-<td style="text-align: right;">0.034–0.064</td>
-<td style="text-align: right;">11.0</td>
-<td style="text-align: right;">0.835</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">2593</td>
+<td style="text-align:right">×1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">46–86</td>
+<td style="text-align:right">0.034–0.064</td>
+<td style="text-align:right">11.0</td>
+<td style="text-align:right">0.835</td>
 </tr>
 <tr>
 <td>PCM 4 бита, квантователь wav2ays</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">2593</td>
-<td style="text-align: right;">×1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">46–86</td>
-<td style="text-align: right;">0.034–0.064</td>
-<td style="text-align: right;">7.4</td>
-<td style="text-align: right;">0.817</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">2593</td>
+<td style="text-align:right">×1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">46–86</td>
+<td style="text-align:right">0.034–0.064</td>
+<td style="text-align:right">7.4</td>
+<td style="text-align:right">0.817</td>
 </tr>
 <tr>
 <td>ADPCM 2 бита, автомат</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">1296</td>
-<td style="text-align: right;">×2</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">60–80</td>
-<td style="text-align: right;">0.044–0.059</td>
-<td style="text-align: right;">9.4</td>
-<td style="text-align: right;">0.817</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1296</td>
+<td style="text-align:right">×2</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">60–80</td>
+<td style="text-align:right">0.044–0.059</td>
+<td style="text-align:right">9.4</td>
+<td style="text-align:right">0.817</td>
 </tr>
 <tr>
 <td>дельта-модуляция, подобранный автомат</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">60–80</td>
-<td style="text-align: right;">0.044–0.059</td>
-<td style="text-align: right;">3.1</td>
-<td style="text-align: right;">0.728</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">60–80</td>
+<td style="text-align:right">0.044–0.059</td>
+<td style="text-align:right">3.1</td>
+<td style="text-align:right">0.728</td>
 </tr>
 <tr>
 <td>дельта-модуляция Джайанта</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">60–80</td>
-<td style="text-align: right;">0.044–0.059</td>
-<td style="text-align: right;">1.5</td>
-<td style="text-align: right;">0.732</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">60–80</td>
+<td style="text-align:right">0.044–0.059</td>
+<td style="text-align:right">1.5</td>
+<td style="text-align:right">0.732</td>
 </tr>
 <tr>
 <td>CVSD</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">130–160</td>
-<td style="text-align: right;">0.096–0.119</td>
-<td style="text-align: right;">1.6</td>
-<td style="text-align: right;">0.723</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">130–160</td>
+<td style="text-align:right">0.096–0.119</td>
+<td style="text-align:right">1.6</td>
+<td style="text-align:right">0.723</td>
 </tr>
 <tr>
 <td>сигма-дельта с парой уровней</td>
-<td style="text-align: right;">1.125</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">×3.6</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">40–50</td>
-<td style="text-align: right;">0.030–0.037</td>
-<td style="text-align: right;">−3.2</td>
-<td style="text-align: right;">0.706</td>
+<td style="text-align:right">1.125</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">×3.6</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">40–50</td>
+<td style="text-align:right">0.030–0.037</td>
+<td style="text-align:right">−3.2</td>
+<td style="text-align:right">0.706</td>
 </tr>
 <tr>
 <td>VQ 8</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">35–50</td>
-<td style="text-align: right;">0.026–0.037</td>
-<td style="text-align: right;">4.8</td>
-<td style="text-align: right;">0.745</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">35–50</td>
+<td style="text-align:right">0.026–0.037</td>
+<td style="text-align:right">4.8</td>
+<td style="text-align:right">0.745</td>
 </tr>
 <tr>
 <td>VQ 16</td>
-<td style="text-align: right;">0.5</td>
-<td style="text-align: right;">324</td>
-<td style="text-align: right;">×8</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">35–50</td>
-<td style="text-align: right;">0.026–0.037</td>
-<td style="text-align: right;">2.9</td>
-<td style="text-align: right;">0.692</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">324</td>
+<td style="text-align:right">×8</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">35–50</td>
+<td style="text-align:right">0.026–0.037</td>
+<td style="text-align:right">2.9</td>
+<td style="text-align:right">0.692</td>
 </tr>
 <tr>
 <td>VQ 32</td>
-<td style="text-align: right;">0.25</td>
-<td style="text-align: right;">163</td>
-<td style="text-align: right;">×15.9</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">35–50</td>
-<td style="text-align: right;">0.026–0.037</td>
-<td style="text-align: right;">2.0</td>
-<td style="text-align: right;">0.645</td>
+<td style="text-align:right">0.25</td>
+<td style="text-align:right">163</td>
+<td style="text-align:right">×15.9</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">35–50</td>
+<td style="text-align:right">0.026–0.037</td>
+<td style="text-align:right">2.0</td>
+<td style="text-align:right">0.645</td>
 </tr>
 <tr>
 <td>VQ 8 + копия периода</td>
-<td style="text-align: right;">1.125</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">×3.6</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
-<td style="text-align: right;">6.7</td>
-<td style="text-align: right;">0.772</td>
+<td style="text-align:right">1.125</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">×3.6</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
+<td style="text-align:right">6.7</td>
+<td style="text-align:right">0.772</td>
 </tr>
 <tr>
 <td>VQ 16 + копия периода</td>
-<td style="text-align: right;">0.56</td>
-<td style="text-align: right;">365</td>
-<td style="text-align: right;">×7.1</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
-<td style="text-align: right;">4.5</td>
-<td style="text-align: right;">0.722</td>
+<td style="text-align:right">0.56</td>
+<td style="text-align:right">365</td>
+<td style="text-align:right">×7.1</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
+<td style="text-align:right">4.5</td>
+<td style="text-align:right">0.722</td>
 </tr>
 <tr>
 <td>VQ 32 + копия периода</td>
-<td style="text-align: right;">0.28</td>
-<td style="text-align: right;">183</td>
-<td style="text-align: right;">×14.2</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
-<td style="text-align: right;">3.2</td>
-<td style="text-align: right;">0.669</td>
+<td style="text-align:right">0.28</td>
+<td style="text-align:right">183</td>
+<td style="text-align:right">×14.2</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
+<td style="text-align:right">3.2</td>
+<td style="text-align:right">0.669</td>
 </tr>
 <tr>
 <td>по периодам тона, 256 форм</td>
-<td style="text-align: right;">0.12–0.23</td>
-<td style="text-align: right;">80–149</td>
-<td style="text-align: right;">×17–32</td>
-<td style="text-align: right;">6144</td>
-<td style="text-align: right;">50–70</td>
-<td style="text-align: right;">0.037–0.052</td>
-<td style="text-align: right;">—</td>
-<td style="text-align: right;">0.668–0.712</td>
+<td style="text-align:right">0.11–0.21</td>
+<td style="text-align:right">70–139</td>
+<td style="text-align:right">×19–37</td>
+<td style="text-align:right">6144</td>
+<td style="text-align:right">50–70</td>
+<td style="text-align:right">0.037–0.052</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.682–0.728</td>
 </tr>
 </tbody>
 </table></div>
@@ -268,39 +275,39 @@ audio { height: 32px; width: 240px; display: block; }
 <tr>
 <th>частота</th>
 <th>вариант</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
 <td>ближайший уровень</td>
-<td style="text-align: right;">2593</td>
-<td style="text-align: right;">11.0</td>
-<td style="text-align: right;">0.835</td>
+<td style="text-align:right">2593</td>
+<td style="text-align:right">11.0</td>
+<td style="text-align:right">0.835</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
 <td>wav2ays</td>
-<td style="text-align: right;">2593</td>
-<td style="text-align: right;">7.4</td>
-<td style="text-align: right;">0.817</td>
+<td style="text-align:right">2593</td>
+<td style="text-align:right">7.4</td>
+<td style="text-align:right">0.817</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
 <td>ближайший уровень</td>
-<td style="text-align: right;">1944</td>
-<td style="text-align: right;">11.4</td>
-<td style="text-align: right;">0.798</td>
+<td style="text-align:right">1944</td>
+<td style="text-align:right">11.4</td>
+<td style="text-align:right">0.798</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
 <td>wav2ays</td>
-<td style="text-align: right;">1944</td>
-<td style="text-align: right;">7.5</td>
-<td style="text-align: right;">0.785</td>
+<td style="text-align:right">1944</td>
+<td style="text-align:right">7.5</td>
+<td style="text-align:right">0.785</td>
 </tr>
 </tbody>
 </table></div>
@@ -344,26 +351,26 @@ audio { height: 32px; width: 240px; display: block; }
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">1296</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">9.4</td>
-<td style="text-align: right;">0.817</td>
+<td style="text-align:right">1296</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">9.4</td>
+<td style="text-align:right">0.817</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">972</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">8.5</td>
-<td style="text-align: right;">0.776</td>
+<td style="text-align:right">972</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">8.5</td>
+<td style="text-align:right">0.776</td>
 </tr>
 </tbody>
 </table></div>
@@ -378,26 +385,26 @@ audio { height: 32px; width: 240px; display: block; }
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">3.1</td>
-<td style="text-align: right;">0.728</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">3.1</td>
+<td style="text-align:right">0.728</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">486</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">2.8</td>
-<td style="text-align: right;">0.713</td>
+<td style="text-align:right">486</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">2.8</td>
+<td style="text-align:right">0.713</td>
 </tr>
 </tbody>
 </table></div>
@@ -412,26 +419,26 @@ audio { height: 32px; width: 240px; display: block; }
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">1.5</td>
-<td style="text-align: right;">0.732</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">1.5</td>
+<td style="text-align:right">0.732</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">486</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">1.2</td>
-<td style="text-align: right;">0.701</td>
+<td style="text-align:right">486</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">1.2</td>
+<td style="text-align:right">0.701</td>
 </tr>
 </tbody>
 </table></div>
@@ -459,40 +466,40 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">1.6</td>
-<td style="text-align: right;">0.723</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1.6</td>
+<td style="text-align:right">0.723</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">486</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">1.0</td>
-<td style="text-align: right;">0.685</td>
+<td style="text-align:right">486</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1.0</td>
+<td style="text-align:right">0.685</td>
 </tr>
 </tbody>
 </table></div>
 <p>Отличия от классического CVSD и ограничения:</p>
 <ul>
 <li>В классической схеме шаг при совпадении битов растёт прибавлением константы и
-  спадает экспоненциально (слоговый интегратор). Здесь шаг умножается на
-  <code>attack</code>/<code>decay</code>. Правило совпадения трёх битов и интегратор с утечкой те же.</li>
+спадает экспоненциально (слоговый интегратор). Здесь шаг умножается на
+<code>attack</code>/<code>decay</code>. Правило совпадения трёх битов и интегратор с утечкой те же.</li>
 <li><code>step_min</code>, <code>attack</code> и <code>decay</code> выбраны на краях сетки; более мелкая сетка
-  могла бы дать немного больше.</li>
+могла бы дать немного больше.</li>
 <li>Кодер жадный, а автоматы кодируются Витерби. Часть отставания CVSD от
-  подобранного автомата (1.5 дБ) объясняется этим.</li>
+подобранного автомата (1.5 дБ) объясняется этим.</li>
 <li>Телефонный CVSD работает на 16–32 кбит/с, то есть с частотой отсчётов
-  16–32 кГц. Здесь 5 кГц и 1 бит: перегрузка по наклону на каждом согласном.</li>
+16–32 кГц. Здесь 5 кГц и 1 бит: перегрузка по наклону на каждом согласном.</li>
 </ul>
 <p>Вывод: при той же разборчивости, что у автомата, декодер вдвое дороже. Автомат
 строго предпочтительнее.</p>
@@ -513,26 +520,26 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">−3.2</td>
-<td style="text-align: right;">0.706</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">−3.2</td>
+<td style="text-align:right">0.706</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">547</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">−3.0</td>
-<td style="text-align: right;">0.685</td>
+<td style="text-align:right">547</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">−3.0</td>
+<td style="text-align:right">0.685</td>
 </tr>
 </tbody>
 </table></div>
@@ -564,61 +571,61 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">кадр</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">кадр</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">4.8</td>
-<td style="text-align: right;">0.745</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">4.8</td>
+<td style="text-align:right">0.745</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">324</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">2.9</td>
-<td style="text-align: right;">0.692</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">324</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">2.9</td>
+<td style="text-align:right">0.692</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">163</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">2.0</td>
-<td style="text-align: right;">0.645</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">163</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">2.0</td>
+<td style="text-align:right">0.645</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">486</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">4.3</td>
-<td style="text-align: right;">0.716</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">486</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">4.3</td>
+<td style="text-align:right">0.716</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">243</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">2.6</td>
-<td style="text-align: right;">0.664</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">243</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">2.6</td>
+<td style="text-align:right">0.664</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">122</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">2.0</td>
-<td style="text-align: right;">0.626</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">122</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">2.0</td>
+<td style="text-align:right">0.626</td>
 </tr>
 </tbody>
 </table></div>
@@ -656,61 +663,61 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">кадр</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">A-SNR, дБ</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">кадр</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">A-SNR, дБ</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">6.7</td>
-<td style="text-align: right;">0.772</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">6.7</td>
+<td style="text-align:right">0.772</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">365</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">4.5</td>
-<td style="text-align: right;">0.722</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">365</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">4.5</td>
+<td style="text-align:right">0.722</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">183</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">3.2</td>
-<td style="text-align: right;">0.669</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">183</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">3.2</td>
+<td style="text-align:right">0.669</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">547</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">6.1</td>
-<td style="text-align: right;">0.742</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">547</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">6.1</td>
+<td style="text-align:right">0.742</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">274</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">4.0</td>
-<td style="text-align: right;">0.690</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">274</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">4.0</td>
+<td style="text-align:right">0.690</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">138</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">2.9</td>
-<td style="text-align: right;">0.650</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">138</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">2.9</td>
+<td style="text-align:right">0.650</td>
 </tr>
 </tbody>
 </table></div>
@@ -730,21 +737,20 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <ol>
 <li>Речевая составляющая фильтруется ФНЧ 900 Гц.</li>
 <li>Каждые 5 мс в окне 30 мс считается нормированная взаимная корреляция для
-   задержек, соответствующих тону 65–400 Гц.</li>
+задержек, соответствующих тону 65–400 Гц.</li>
 <li>Дорожка тона — алгоритм Витерби по кадрам. Состояния: «нет тона» и все
-   задержки. Цена вокализованного состояния — <code>1 − корреляция</code>, цена «нет тона» —
-   0.5 на кадр, штраф за изменение задержки — <code>2·|Δlog₂|</code>, небольшой штраф за
-   длинные задержки против ошибок на октаву вниз, штраф за тон в тихом кадре
-   (ниже −35 дБ от 95-го процентиля энергии).</li>
+задержки. Цена вокализованного состояния — <code>1 − корреляция</code>, цена «нет тона» —
+0.5 на кадр, штраф за изменение задержки — <code>2·|Δlog₂|</code>, небольшой штраф за
+длинные задержки против ошибок на октаву вниз, штраф за тон в тихом кадре
+(ниже −35 дБ от 95-го процентиля энергии).</li>
 <li>Внутри вокализованного участка ищутся главные пики отфильтрованного сигнала с
-   шагом в период (окно поиска ± четверть периода). Период начинается за 0.6 мс
-   до пика, так что импульс возбуждения стоит в начале формы.</li>
+шагом в период (окно поиска ± четверть периода). Период начинается за 0.6 мс
+до пика, так что импульс возбуждения стоит в начале формы.</li>
 </ol>
 <p>Результат — <code>Segmentation</code>: участки подряд, каждый либо один период тона, либо
 невокализованный промежуток.</p>
 <h3>Поток</h3>
-<p>Записи по 3 байта.</p>
-<p>Вокализованная серия:</p>
+<p>Вокализованная серия, 3 байта:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -755,7 +761,7 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <tbody>
 <tr>
 <td>1</td>
-<td>длина периода P в отсчётах (не 0)</td>
+<td>длина периода P в отсчётах, до 127 (старший бит 0)</td>
 </tr>
 <tr>
 <td>2</td>
@@ -770,7 +776,7 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <p>Декодер выдаёт первые P отсчётов формы, прибавляя к каждому коду сдвиг, и
 повторяет это заданное число раз (1..16). Сдвиг — от −4 до +11 уровней, шаг
 уровня около 3 дБ. Если период длиннее формы, держится её последний уровень.</p>
-<p>Шумовая серия:</p>
+<p>Шумовая серия, 2 байта:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -781,27 +787,30 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <tbody>
 <tr>
 <td>1</td>
-<td>0</td>
+<td>старший бит 1 — признак шумовой записи; 3 бита — окраска шума; 4 бита — длина в единицах по 16 отсчётов (16…256)</td>
 </tr>
 <tr>
 <td>2</td>
-<td>длина в отсчётах, 1..255</td>
-</tr>
-<tr>
-<td>3</td>
 <td>пара уровней: нижний и верхний</td>
 </tr>
 </tbody>
 </table></div>
-<p>Декодер на каждый отсчёт выдаёт нижний или верхний уровень по псевдослучайному
-биту. Одинаковые уровни дают тишину. В модели биты берутся из генератора numpy,
-на Z80 это сдвиговый регистр.</p>
+<p>Декодер держит один из двух уровней и на каждом отсчёте с вероятностью <code>p</code>
+переключается на другой. Окраска задаёт <code>p</code>: корреляция соседних отсчётов равна
+<code>1 − 2p</code>, редкие переключения дают низкий шум, частые — высокий. Восемь окрасок:
+корреляции −0.75, −0.25, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95. Одинаковые уровни дают
+тишину. В модели случайные числа берутся из генератора numpy, на Z80 это
+сдвиговый регистр и сравнение с порогом.</p>
+<p>До проверки идей из обзора шумовая запись занимала 3 байта (0, длина 1..255,
+пара уровней) и шум был белым; сравнение — в разделе
+<a href="ideas.html">«Проверка идей из обзора»</a>.</p>
 <p>Книга: 256 форм по 9.3 мс — 48 отсчётов на 5186 Гц (6144 байт по 4 бита на
 код), 36 отсчётов на 3889 Гц (4608 байт). Формы хранятся с минимумом в нуле,
 громкость задаёт сдвиг.</p>
 <h3>Декодер</h3>
-<p>На отсчёт: чтение кода формы, сложение со сдвигом, запись в порт — либо бит
-шума и выбор уровня. Оценка 50–70 T. Разбор записи — 60–100 T один раз на
+<p>На отсчёт: чтение кода формы, сложение со сдвигом, запись в порт — либо
+случайный байт, сравнение с порогом окраски, обмен двух уровней при
+переключении и запись в порт. Оценка 50–70 T. Разбор записи — 60–100 T один раз на
 серию; серия длится в среднем 20–40 мс. Сложение со сдвигом можно убрать, если
 хранить книгу по байту на код и выводить через таблицу, но проще оставить.</p>
 <h3>Кодер</h3>
@@ -813,11 +822,14 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 период получает свою запись, при большом периоды объединяются в длинные серии.</p>
 <p>Шумовые серии (<code>_noise_runs</code>): промежуток режется на куски по 16 отсчётов. Для
 куска пара уровней оценивается по совпадению среднего и разброса:
-среднее пары — полусумма амплитуд, разброс — полуразность. Куски объединяются
-в серии до 255 отсчётов тем же динамическим программированием.</p>
-<p>Длина серии в декодере — целое число одинаковых периодов, а в исходнике периоды
-немного разные. Остаток переносится в следующую запись, выход не расходится с
-исходником больше чем на несколько отсчётов.</p>
+среднее пары — полусумма амплитуд, разброс — полуразность. Окраска оценивается
+по корреляции соседних отсчётов куска. Куски объединяются в серии до 256
+отсчётов тем же динамическим программированием; у серии одна пара и одна окраска.</p>
+<p>Длина звонкой серии в декодере — целое число одинаковых периодов, а в исходнике
+периоды немного разные; остаток переносится в следующую звонкую серию. Длина
+шумовой серии округляется до 16 отсчётов; шумовая серия забирает все накопленные
+остатки, так что округление не меняет высоту тона. Выход расходится с
+исходником не больше чем на 8 отсчётов.</p>
 <p>Обучение книги (<code>psvq.train</code>): 20 кругов. Начальные формы — случайные периоды
 корпуса, округлённые до уровней, с минимумом в нуле. На каждом круге каждому
 периоду подбираются лучшая форма и сдвиг, затем каждая позиция формы заменяется
@@ -828,126 +840,133 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <div class="scroll"><table>
 <thead>
 <tr>
-<th style="text-align: right;">λ</th>
-<th style="text-align: right;">5186 Гц: поток, Б/с</th>
-<th style="text-align: right;">STOI</th>
-<th style="text-align: right;">3889 Гц: поток, Б/с</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">λ</th>
+<th style="text-align:right">5186 Гц: поток, Б/с</th>
+<th style="text-align:right">сжатие</th>
+<th style="text-align:right">STOI</th>
+<th style="text-align:right">3889 Гц: поток, Б/с</th>
+<th style="text-align:right">сжатие</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">0.0005</td>
-<td style="text-align: right;">217</td>
-<td style="text-align: right;">0.718</td>
-<td style="text-align: right;">207</td>
-<td style="text-align: right;">0.697</td>
+<td style="text-align:right">0.003</td>
+<td style="text-align:right">139</td>
+<td style="text-align:right">×19</td>
+<td style="text-align:right">0.728</td>
+<td style="text-align:right">131</td>
+<td style="text-align:right">×15</td>
+<td style="text-align:right">0.700</td>
 </tr>
 <tr>
-<td style="text-align: right;">0.003</td>
-<td style="text-align: right;">149</td>
-<td style="text-align: right;">0.712</td>
-<td style="text-align: right;">139</td>
-<td style="text-align: right;">0.688</td>
+<td style="text-align:right">0.01</td>
+<td style="text-align:right">101</td>
+<td style="text-align:right">×26</td>
+<td style="text-align:right">0.716</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
 </tr>
 <tr>
-<td style="text-align: right;">0.01</td>
-<td style="text-align: right;">112</td>
-<td style="text-align: right;">0.701</td>
-<td style="text-align: right;">102</td>
-<td style="text-align: right;">0.678</td>
+<td style="text-align:right">0.03</td>
+<td style="text-align:right">81</td>
+<td style="text-align:right">×32</td>
+<td style="text-align:right">0.704</td>
+<td style="text-align:right">74</td>
+<td style="text-align:right">×26</td>
+<td style="text-align:right">0.678</td>
 </tr>
 <tr>
-<td style="text-align: right;">0.03</td>
-<td style="text-align: right;">92</td>
-<td style="text-align: right;">0.690</td>
-<td style="text-align: right;">83</td>
-<td style="text-align: right;">0.667</td>
-</tr>
-<tr>
-<td style="text-align: right;">0.1</td>
-<td style="text-align: right;">80</td>
-<td style="text-align: right;">0.668</td>
-<td style="text-align: right;">73</td>
-<td style="text-align: right;">0.648</td>
+<td style="text-align:right">0.1</td>
+<td style="text-align:right">70</td>
+<td style="text-align:right">×37</td>
+<td style="text-align:right">0.682</td>
+<td style="text-align:right">65</td>
+<td style="text-align:right">×30</td>
+<td style="text-align:right">0.659</td>
 </tr>
 </tbody>
 </table></div>
-<p>Строки λ = 0.0005 и 0.01 — из отдельного прогона с теми же настройками, в
-<code>results/results.md</code> их нет.</p>
-<p>Размер книги, λ = 0.03:</p>
+<p>Строка λ = 0.01 — из <code>tools/exp_noise.py</code>, в <code>results/results.md</code> её нет.</p>
+<p>Книга из 64 форм при λ = 0.03: 80 Б/с и 0.681 на 5186 Гц (таблицы 1536 Б),
+74 Б/с и 0.666 на 3889 Гц (1152 Б).</p>
+<p>Следующие две таблицы сняты до смены шумовой записи (3 байта, белый шум);
+абсолютные числа там ниже нынешних на 0.014–0.016 STOI, сравнение строк между
+собой остаётся в силе.</p>
+<p>Размер книги, λ = 0.03, прежний формат:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
 <th>частота</th>
-<th style="text-align: right;">форм</th>
-<th style="text-align: right;">длина формы</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">форм</th>
+<th style="text-align:right">длина формы</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">STOI</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">256</td>
-<td style="text-align: right;">48</td>
-<td style="text-align: right;">6144</td>
-<td style="text-align: right;">92</td>
-<td style="text-align: right;">0.690</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">6144</td>
+<td style="text-align:right">92</td>
+<td style="text-align:right">0.690</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
-<td style="text-align: right;">64</td>
-<td style="text-align: right;">48</td>
-<td style="text-align: right;">1536</td>
-<td style="text-align: right;">90</td>
-<td style="text-align: right;">0.666</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">1536</td>
+<td style="text-align:right">90</td>
+<td style="text-align:right">0.666</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">256</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">4608</td>
-<td style="text-align: right;">83</td>
-<td style="text-align: right;">0.667</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">4608</td>
+<td style="text-align:right">83</td>
+<td style="text-align:right">0.667</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">128</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">83</td>
-<td style="text-align: right;">0.664</td>
+<td style="text-align:right">128</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">83</td>
+<td style="text-align:right">0.664</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">64</td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">1152</td>
-<td style="text-align: right;">82</td>
-<td style="text-align: right;">0.653</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">1152</td>
+<td style="text-align:right">82</td>
+<td style="text-align:right">0.653</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
-<td style="text-align: right;">64</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">768</td>
-<td style="text-align: right;">82</td>
-<td style="text-align: right;">0.647</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">24</td>
+<td style="text-align:right">768</td>
+<td style="text-align:right">82</td>
+<td style="text-align:right">0.647</td>
 </tr>
 </tbody>
 </table></div>
 <p>Период из нескольких частей (каждая часть — свой номер в своей книге, запись
-длиннее на байт за часть):</p>
+длиннее на байт за часть), прежний формат:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
 <th>частота</th>
 <th>частей × длина</th>
-<th style="text-align: right;">λ</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">STOI</th>
+<th style="text-align:right">λ</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">STOI</th>
 <th>одна часть при близком потоке</th>
 </tr>
 </thead>
@@ -955,61 +974,64 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 <tr>
 <td>5186 Гц</td>
 <td>3 × 16</td>
-<td style="text-align: right;">0.0005</td>
-<td style="text-align: right;">314</td>
-<td style="text-align: right;">0.733</td>
+<td style="text-align:right">0.0005</td>
+<td style="text-align:right">314</td>
+<td style="text-align:right">0.733</td>
 <td>217 Б/с — 0.718</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
 <td>3 × 16</td>
-<td style="text-align: right;">0.003</td>
-<td style="text-align: right;">193</td>
-<td style="text-align: right;">0.719</td>
+<td style="text-align:right">0.003</td>
+<td style="text-align:right">193</td>
+<td style="text-align:right">0.719</td>
 <td>217 Б/с — 0.718</td>
 </tr>
 <tr>
 <td>5186 Гц</td>
 <td>3 × 16</td>
-<td style="text-align: right;">0.01</td>
-<td style="text-align: right;">137</td>
-<td style="text-align: right;">0.705</td>
+<td style="text-align:right">0.01</td>
+<td style="text-align:right">137</td>
+<td style="text-align:right">0.705</td>
 <td>149 Б/с — 0.712</td>
 </tr>
 <tr>
 <td>3889 Гц</td>
 <td>2 × 18</td>
-<td style="text-align: right;">0.003</td>
-<td style="text-align: right;">160</td>
-<td style="text-align: right;">0.692</td>
+<td style="text-align:right">0.003</td>
+<td style="text-align:right">160</td>
+<td style="text-align:right">0.692</td>
 <td>139 Б/с — 0.688</td>
 </tr>
 </tbody>
 </table></div>
 <p>Выводы:</p>
 <ul>
-<li>Поток 80–150 Б/с при STOI 0.67–0.71. Кадровому VQ с копией для 0.72 нужно
-  365 Б/с, для 0.67 — 183 Б/с.</li>
-<li>Поток почти не зависит от частоты дискретизации (число записей задаётся
-  речью), а STOI на 5186 Гц выше на 0.02. Понижать частоту для этого кодека
-  невыгодно.</li>
+<li>Поток 70–140 Б/с при STOI 0.68–0.73. Кадровому VQ с копией для 0.72 нужно
+365 Б/с, для 0.67 — 183 Б/с.</li>
+<li>Поток мало зависит от частоты дискретизации (число записей задаётся
+речью), а STOI на 5186 Гц выше на 0.02–0.03. Понижать частоту для этого кодека
+невыгодно.</li>
 <li>На 3889 Гц книга из 128 форм уступает 256 формам 0.003; 64 формы стоят
-  0.014–0.024 на обеих частотах.</li>
+0.012–0.024 на обеих частотах.</li>
 <li>Несколько частей на период окупаются только выше 250 Б/с. В основной прогон
-  этот вариант не включён.</li>
-<li>При λ = 0.1 поток 73–80 Б/с. Большие λ не проверялись.</li>
+этот вариант не включён.</li>
+<li>При λ = 0.1 поток 65–70 Б/с. Большие λ не проверялись.</li>
 </ul>
 <h3>Ограничения</h3>
 <ul>
 <li>Всё зависит от разметки тона. Ошибка на октаву или пропущенный период слышны
-  как хрип и скачки высоты.</li>
-<li>Согласные заменены белым шумом с двумя параметрами. Различие между «с», «ш»,
-  «ф» теряется, взрывные согласные сглаживаются. По обзору кодеков
-  (<a href="survey.html">speech-codecs-survey.md</a>) низкоскоростные вокодеры
-  тратят на невокализованные кадры больше бит на спектр; здесь это не проверено.</li>
+как хрип и скачки высоты.</li>
+<li>Согласные заменены шумом между двумя уровнями с одной из восьми окрасок.
+Различие между «с», «ш», «ф» передаётся только корреляцией соседних отсчётов,
+взрывные согласные сглаживаются. По обзору кодеков
+(<a href="survey.html">обзор кодеков связи</a>) вокодеры теряют разборчивость
+в основном на глухих согласных. Окраска шума возвращает меньше половины того,
+что дала бы точная передача глухих участков
+(<a href="ideas.html">проверка идей из обзора</a>).</li>
 <li>Внутри серии все периоды одинаковы, плавного перехода формы между сериями нет.</li>
 <li>A-SNR не считается, выход не совпадает с целью по отсчётам. STOI для такого
-  типа искажений ненадёжен, см. <a href="metrics.html">metrics.md</a>.</li>
+типа искажений ненадёжен, см. <a href="metrics.html">metrics.md</a>.</li>
 <li>Книга общая для шести голосов. Для одного диктора она может быть меньше.</li>
 </ul>
 <p><a id="lossless"></a></p>
@@ -1019,6 +1041,7 @@ x = leak × x ± step            (плюс при бите 1), с огранич
 потока на 5186 Гц — 1.56 бита на отсчёт, LZMA — 1.84. Это сжатие ×2.2–2.6
 при декодере, который дороже любого из описанных. ADPCM 2 бита даёт то же
 сжатие одним обращением к таблице.</p>
+
 </main>
 </body>
 </html>

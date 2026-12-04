@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the fragment choice; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar > [hidden] { display: none; }
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="ideas.html" aria-current="page">Идеи из обзора</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<main class="text">
+<h1>Проверка идей из обзора</h1>
+<p>В <a href="survey.html">обзоре речевых кодеков связи</a> остались три идеи,
+которые у нас не были проверены:</p>
+<ol>
+<li>подъём верхних частот перед квантованием;</li>
+<li>больше бит на глухие согласные: уровень и «окраска» шума;</li>
+<li>записи переменной длины по классу звука (тишина, глухой, звонкий, повтор).</li>
+</ol>
+<p>Все три проверены на речевом корпусе, 5186 Гц, среднее по четырём голосам. Мера —
+STOI; на слух результаты не проверялись.</p>
+<p>Итог: первая идея даёт +0.02…0.04 STOI волновым кодекам без изменения декодера,
+вторая и третья вместе улучшают кодек по периодам тона — поток меньше на
+7–13 % при STOI выше на 0.014–0.016. Вторая и третья приняты в основной вариант
+кодека, первая вынесена в отдельный вариант подготовки, который можно включить
+на странице сравнения.</p>
+<h2>1. Подъём верхних частот</h2>
+<p>Источник идеи: у Ликлайдера и Поллака однобитная (предельно ограниченная) речь
+остаётся разборчивой, если до ограничителя сигнал продифференцирован, и
+разборчивость падает, если порядок обратный.</p>
+<p>Что сделано: после понижения частоты и перед отображением <code>antidc</code> сигнал
+проходит фильтр <code>y[n] = x[n] − a·x[n−1]</code> (<code>prep.prepare(..., preemphasis=a)</code>).
+Обратной коррекции нет: после AY её сделать нечем. Декодер и поток не меняются,
+таблицы и книги обучаются на сигнале с подъёмом. Прогон —
+<code>tools/exp_preemphasis.py</code>.</p>
+<p>STOI, 5186 Гц:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>кодек</th>
+<th style="text-align:right">a = 0</th>
+<th style="text-align:right">0.5</th>
+<th style="text-align:right">0.75</th>
+<th style="text-align:right">0.9</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PCM 4 бита, ближайший уровень</td>
+<td style="text-align:right">0.835</td>
+<td style="text-align:right">0.868</td>
+<td style="text-align:right">0.875</td>
+<td style="text-align:right">0.874</td>
+</tr>
+<tr>
+<td>PCM 4 бита, квантователь wav2ays</td>
+<td style="text-align:right">0.817</td>
+<td style="text-align:right">0.852</td>
+<td style="text-align:right">0.869</td>
+<td style="text-align:right">0.872</td>
+</tr>
+<tr>
+<td>ADPCM 2 бита</td>
+<td style="text-align:right">0.817</td>
+<td style="text-align:right">0.847</td>
+<td style="text-align:right">0.852</td>
+<td style="text-align:right">0.846</td>
+</tr>
+<tr>
+<td>дельта-модуляция, подобранный автомат</td>
+<td style="text-align:right">0.728</td>
+<td style="text-align:right">0.749</td>
+<td style="text-align:right">0.755</td>
+<td style="text-align:right">0.743</td>
+</tr>
+<tr>
+<td>дельта-модуляция Джайанта</td>
+<td style="text-align:right">0.732</td>
+<td style="text-align:right">0.748</td>
+<td style="text-align:right">0.753</td>
+<td style="text-align:right">0.750</td>
+</tr>
+<tr>
+<td>CVSD</td>
+<td style="text-align:right">0.723</td>
+<td style="text-align:right">0.719</td>
+<td style="text-align:right">0.691</td>
+<td style="text-align:right">0.671</td>
+</tr>
+<tr>
+<td>сигма-дельта с парой уровней</td>
+<td style="text-align:right">0.706</td>
+<td style="text-align:right">0.701</td>
+<td style="text-align:right">0.737</td>
+<td style="text-align:right">0.746</td>
+</tr>
+<tr>
+<td>VQ 8</td>
+<td style="text-align:right">0.745</td>
+<td style="text-align:right">0.763</td>
+<td style="text-align:right">0.760</td>
+<td style="text-align:right">0.755</td>
+</tr>
+<tr>
+<td>VQ 8 + копия периода</td>
+<td style="text-align:right">0.772</td>
+<td style="text-align:right">0.792</td>
+<td style="text-align:right">0.796</td>
+<td style="text-align:right">0.787</td>
+</tr>
+<tr>
+<td>VQ 16</td>
+<td style="text-align:right">0.692</td>
+<td style="text-align:right">0.704</td>
+<td style="text-align:right">0.710</td>
+<td style="text-align:right">0.704</td>
+</tr>
+<tr>
+<td>VQ 16 + копия периода</td>
+<td style="text-align:right">0.722</td>
+<td style="text-align:right">0.735</td>
+<td style="text-align:right">0.740</td>
+<td style="text-align:right">0.732</td>
+</tr>
+<tr>
+<td>VQ 32</td>
+<td style="text-align:right">0.645</td>
+<td style="text-align:right">0.651</td>
+<td style="text-align:right">0.656</td>
+<td style="text-align:right">0.661</td>
+</tr>
+<tr>
+<td>VQ 32 + копия периода</td>
+<td style="text-align:right">0.669</td>
+<td style="text-align:right">0.673</td>
+<td style="text-align:right">0.677</td>
+<td style="text-align:right">0.677</td>
+</tr>
+<tr>
+<td>по периодам тона, λ = 0.003 (старая шумовая запись)</td>
+<td style="text-align:right">0.712</td>
+<td style="text-align:right">0.730</td>
+<td style="text-align:right">0.722</td>
+<td style="text-align:right">0.726</td>
+</tr>
+<tr>
+<td>по периодам тона, λ = 0.03 (старая шумовая запись)</td>
+<td style="text-align:right">0.690</td>
+<td style="text-align:right">0.708</td>
+<td style="text-align:right">0.694</td>
+<td style="text-align:right">0.699</td>
+</tr>
+</tbody>
+</table></div>
+<p>Что видно:</p>
+<ul>
+<li>PCM получает +0.040, ADPCM +0.035, дельта-модуляции и VQ 8 + копия +0.02…0.03,
+VQ 16 и VQ 32 +0.01…0.02. Оптимум для волновых кодеков около a = 0.75.</li>
+<li>Без подъёма спектр речи спадает к верхним частотам, а ошибка 16-уровневого
+ЦАП по частоте распределена почти ровно, поэтому верхние полосы тонут в ошибке
+первыми. Подъём выравнивает спектр сигнала и отдаёт верхним полосам больше
+уровней ЦАП.</li>
+<li>CVSD становится хуже (0.723 → 0.691): сигнал с подъёмом меняется быстрее, и
+перегрузка по наклону растёт. Подобранный автомат и Джайант при этом выигрывают.</li>
+<li>Сигма-дельта выигрывает при a ≥ 0.75 (0.706 → 0.746) и обходит CVSD.</li>
+<li>Потеря от дизеринга wav2ays почти исчезает: 0.875 против 0.869 при a = 0.75.</li>
+<li>Кодеку по периодам тона лучше a = 0.5 (+0.018), при 0.75 прирост меньше.</li>
+</ul>
+<p>Ограничения:</p>
+<ul>
+<li>STOI нормирует каждую полосу по уровню и изменение тембра не штрафует. Звук с
+подъёмом тоньше и резче; насколько это приемлемо, решается на слух.</li>
+<li>A-SNR с подъёмом считается к другому сигналу и с обычным вариантом не сравним.</li>
+<li>Коэффициент подобран по среднему для четырёх голосов, шаг сетки грубый.</li>
+</ul>
+<p>В основной прогон добавлен корпус «речь с подъёмом ВЧ» с a = 0.75: те же клипы,
+те же кодеки, обе частоты. На странице сравнения он включается переключателем
+«Подъём ВЧ».</p>
+<h2>2. Глухие участки: уровень и окраска шума</h2>
+<p>Кодек по периодам тона заменял всё, что не размечено как период тона, белым
+шумом между двумя уровнями.</p>
+<p>Сколько здесь можно выиграть. Если глухие участки передать без потерь (4-битный
+PCM), а звонкие оставить как есть, STOI растёт с 0.712 до 0.750 (λ = 0.003) и с
+0.690 до 0.727 (λ = 0.03). Если наоборот, без потерь передать звонкие — до 0.802.
+На глухие участки приходится около трети потери, остальное — на формы периодов.</p>
+<p>Чем эти участки отличаются от белого шума. Корреляция соседних отсчётов на
+глухих участках цели ЦАП: медиана 0.8, у 73 % энергии — выше 0.75, у части —
+отрицательная (6 % энергии — ниже нуля). У белого шума она 0. Причины: полоса ограничена 2.3 кГц, в
+промежутки попадают слабые звонкие переходы и дыхание, и отображение <code>antidc</code>
+добавляет медленное смещение.</p>
+<p>Что сделано. Декодер держит один из двух уровней пары и на каждом отсчёте с
+вероятностью <code>p</code> переключается на другой. Корреляция соседних отсчётов такого
+сигнала равна <code>1 − 2p</code>: редкие переключения дают низкий шум, частые — высокий,
+<code>p = 0.5</code> — белый. «Окраска» — одно из восьми значений корреляции:
+−0.75, −0.25, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95. Кодер считает корреляцию куска и
+выбирает ближайшую окраску; ошибка окраски входит в цену серии вместе с ошибкой
+уровня.</p>
+<p>На Z80: псевдослучайный байт сравнивается с порогом, при переносе два регистра
+уровней меняются местами. Это 15–20 T сверх выбора уровня по биту (оценка).</p>
+<p>Результат (<code>tools/exp_noise.py</code>), поток в Б/с и STOI:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>шумовая запись</th>
+<th style="text-align:right">λ = 0.003</th>
+<th style="text-align:right">λ = 0.01</th>
+<th style="text-align:right">λ = 0.03</th>
+<th style="text-align:right">λ = 0.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 байта, белый шум (было)</td>
+<td style="text-align:right">149 / 0.711</td>
+<td style="text-align:right">112 / 0.701</td>
+<td style="text-align:right">92 / 0.690</td>
+<td style="text-align:right">80 / 0.668</td>
+</tr>
+<tr>
+<td>3 байта, 8 окрасок</td>
+<td style="text-align:right">149 / 0.728</td>
+<td style="text-align:right">112 / 0.718</td>
+<td style="text-align:right">92 / 0.706</td>
+<td style="text-align:right">80 / 0.683</td>
+</tr>
+<tr>
+<td>2 байта, белый шум</td>
+<td style="text-align:right">139 / 0.711</td>
+<td style="text-align:right">101 / 0.699</td>
+<td style="text-align:right">81 / 0.687</td>
+<td style="text-align:right">70 / 0.667</td>
+</tr>
+<tr>
+<td>2 байта, 2 окраски (0 и 0.8)</td>
+<td style="text-align:right">139 / 0.724</td>
+<td style="text-align:right">101 / 0.714</td>
+<td style="text-align:right">81 / 0.702</td>
+<td style="text-align:right">70 / 0.680</td>
+</tr>
+<tr>
+<td>2 байта, 8 окрасок (принято)</td>
+<td style="text-align:right">139 / 0.728</td>
+<td style="text-align:right">101 / 0.716</td>
+<td style="text-align:right">81 / 0.704</td>
+<td style="text-align:right">70 / 0.682</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Окраска даёт +0.015…0.017 при том же потоке. Это меньше половины предела 0.038.</li>
+<li>Двух окрасок (белый и 0.8) хватает на большую часть прироста.</li>
+<li>Больше записей на глухие участки ничего не дают. При цене шумовой записи в
+4 и в 16 раз ниже кодер ставит их чаще, поток растёт с 139 до 150 и 164 Б/с
+(λ = 0.003), STOI остаётся 0.728. Уровень шума уже отслежен достаточно точно;
+значение имеет спектр.</li>
+</ul>
+<h2>3. Записи переменной длины</h2>
+<p>В TMS5220 кадр тишины занимает 4 бита, глухой — 29, звонкий — 50, повтор — 11.
+У нас все записи были по 3 байта.</p>
+<p>Состав потока при λ = 0.03 (четыре клипа, 64 с):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>класс записи</th>
+<th style="text-align:right">записей</th>
+<th style="text-align:right">доля записей</th>
+<th style="text-align:right">доля времени</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>звонкая серия</td>
+<td style="text-align:right">1304</td>
+<td style="text-align:right">67 %</td>
+<td style="text-align:right">64 %</td>
+</tr>
+<tr>
+<td>шум</td>
+<td style="text-align:right">430</td>
+<td style="text-align:right">22 %</td>
+<td style="text-align:right">20 %</td>
+</tr>
+<tr>
+<td>тишина</td>
+<td style="text-align:right">224</td>
+<td style="text-align:right">11 %</td>
+<td style="text-align:right">16 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Из 1033 звонких записей, идущих сразу за звонкой, только 61 (6 %) берёт ту же
+форму из книги. Разность периода с предыдущей записью в 9 % случаев выходит за
+±7 отсчётов, разность сдвига уровня в 23 % случаев — за ±3. Короткая запись
+«повтор» или разностное кодирование звонких записей при байтовой упаковке
+почти ничего не экономят и не делались.</p>
+<p>Что сделано: шумовая запись и тишина сокращены до 2 байт.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>байт</th>
+<th>содержимое</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>старший бит 1 — признак шумовой записи; 3 бита — окраска; 4 бита — длина в единицах по 16 отсчётов (16…256)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>пара уровней: нижний и верхний; одинаковые — тишина</td>
+</tr>
+</tbody>
+</table></div>
+<p>Старший бит первого байта свободен, потому что период тона не длиннее 127
+отсчётов. Длина серии округляется до 16 отсчётов; остаток переносится в
+следующую шумовую запись, звонкие серии его не видят, чтобы округление не
+меняло высоту тона. Расхождение с исходником — до 8 отсчётов (1.5 мс).</p>
+<p>Результат — строки «2 байта» в таблице выше: поток меньше на 10–11 Б/с
+(7 % при λ = 0.003, 13 % при λ = 0.1), STOI тот же в пределах 0.003.</p>
+<h2>Что принято</h2>
+<p>Кодек по периодам тона теперь использует двухбайтовую шумовую запись с восемью
+окрасками. Было и стало, 5186 Гц, книга 256:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align:right">λ</th>
+<th style="text-align:right">было: поток, Б/с</th>
+<th style="text-align:right">STOI</th>
+<th style="text-align:right">стало: поток, Б/с</th>
+<th style="text-align:right">STOI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0.003</td>
+<td style="text-align:right">149</td>
+<td style="text-align:right">0.712</td>
+<td style="text-align:right">139</td>
+<td style="text-align:right">0.728</td>
+</tr>
+<tr>
+<td style="text-align:right">0.03</td>
+<td style="text-align:right">92</td>
+<td style="text-align:right">0.690</td>
+<td style="text-align:right">81</td>
+<td style="text-align:right">0.704</td>
+</tr>
+<tr>
+<td style="text-align:right">0.1</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">0.668</td>
+<td style="text-align:right">70</td>
+<td style="text-align:right">0.682</td>
+</tr>
+</tbody>
+</table></div>
+<p>С подъёмом ВЧ 0.75 кодек с новой шумовой записью прироста не получает:
+129 Б/с / 0.729, 79 Б/с / 0.702, 71 Б/с / 0.686. Прирост от подъёма, который был
+у старого формата, перекрыт окраской шума.</p>
+<p>На 3889 Гц подъём ВЧ 0.75 даёт меньше: PCM 0.798 → 0.819, ADPCM 0.776 → 0.794,
+дельта-модуляция 0.713 → 0.725, VQ и кодек по периодам тона — в пределах ±0.01.
+Полоса там 1.9 кГц, и поднимать почти нечего.</p>
+
+</main>
+</body>
+</html>

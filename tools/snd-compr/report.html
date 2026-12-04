@@ -13,7 +13,8 @@ gtag("js", new Date());
 gtag("config", "G-4QQYBQ6M01");
 </script>
 <style>
-/* layout: sticky bar with the fragment choice; one table per sample rate; docs as a text column */
+/* layout: sticky bar with the fragment choice; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
 :root {
   --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
   --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -29,7 +30,10 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-
 nav a { text-decoration: none; }
 nav a[aria-current] { color: var(--ink); font-weight: 600; }
 main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
-main.text { max-width: 860px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
 h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
 h2 { font-size: 19px; margin: 32px 0 8px; }
 h3 { font-size: 16px; margin: 24px 0 6px; }
@@ -50,6 +54,7 @@ audio { height: 32px; width: 240px; display: block; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
        margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar > [hidden] { display: none; }
 .choice { display: flex; flex-wrap: wrap; gap: 6px; }
 .choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
 .choice input { position: absolute; opacity: 0; }
@@ -59,7 +64,7 @@ audio { height: 32px; width: 240px; display: block; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="ideas.html">Идеи из обзора</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main class="text">
 <h1>Сжатие звука для 4-битного ЦАП AY (ZX Spectrum 128)</h1>
 <p>Исследование: насколько сильно можно сжать голос, который проигрывается через
@@ -75,20 +80,20 @@ audio { height: 32px; width: 240px; display: block; }
 <li>Звук для оценки и прослушивания: эмуляция AY через <code>pyayay</code>.</li>
 <li>Частота дискретизации 5186 Гц (отсчёт раз в 3 кванта по 228 T) и 3889 Гц (раз в 4 кванта).</li>
 <li>Степень сжатия считается к PCM 4 бита на той же частоте дискретизации: у PCM ×1.
-  Понижение частоты в неё не входит; к формату AYMax (4 бита × 15556 Гц, 7778 Б/с)
-  оно даёт ещё ×3 на 5186 Гц и ×4 на 3889 Гц.</li>
+Понижение частоты в неё не входит; к формату AYMax (4 бита × 15556 Гц, 7778 Б/с)
+оно даёт ещё ×3 на 5186 Гц и ×4 на 3889 Гц.</li>
 <li>Приоритет: степень сжатия. Качество вторично, но речь должна оставаться разборчивой.</li>
 <li>Речь: 6 голосов, 94 с (CMU Arctic, LibriVox; <code>tools/fetch_samples.py</code>).
-  Таблицы и кодовые книги обучены на всём корпусе и общие для всех клипов.</li>
+Таблицы и кодовые книги обучены на всём корпусе и общие для всех клипов.</li>
 <li>Музыка: фортепиано соло и рок-группа с вокалом, по 90 с; таблицы обучаются
-  отдельно на каждой записи. Подробно: <a href="music.html">docs/music.md</a>.</li>
+отдельно на каждой записи. Подробно: <a href="music.html">docs/music.md</a>.</li>
 <li>Метрики: STOI (объективная разборчивость, 0..1) по рендеру pyayay относительно
-  исходной записи; A-взвешенный SNR выхода ЦАП относительно подготовленного сигнала.
-  Подробно: <a href="metrics.html">docs/metrics.md</a>. Предел STOI для самой частоты
-  дискретизации, без квантования: 0.935 на 5186 Гц, 0.874 на 3889 Гц.
-  Для музыки STOI не считается.</li>
+исходной записи; A-взвешенный SNR выхода ЦАП относительно подготовленного сигнала.
+Подробно: <a href="metrics.html">docs/metrics.md</a>. Предел STOI для самой частоты
+дискретизации, без квантования: 0.935 на 5186 Гц, 0.874 на 3889 Гц.
+Для музыки STOI не считается.</li>
 <li>Нагрузка декодера: оценка тактов Z80 на отсчёт и MIPS = T × частота / 7 T на
-  команду. Весь процессор при той же мерке — 0.51 MIPS.</li>
+команду. Весь процессор при той же мерке — 0.51 MIPS.</li>
 </ul>
 <h2>Итог</h2>
 <p>Речь, 5186 Гц, среднее по четырём голосам.</p>
@@ -96,235 +101,244 @@ audio { height: 32px; width: 240px; display: block; }
 <thead>
 <tr>
 <th>кодек</th>
-<th style="text-align: right;">поток, Б/с</th>
-<th style="text-align: right;">сжатие</th>
-<th style="text-align: right;">STOI</th>
-<th style="text-align: right;">таблицы, Б</th>
-<th style="text-align: right;">T/отсчёт</th>
-<th style="text-align: right;">MIPS</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">сжатие</th>
+<th style="text-align:right">STOI</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">T/отсчёт</th>
+<th style="text-align:right">MIPS</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>PCM 4 бита (без сжатия)</td>
-<td style="text-align: right;">2593</td>
-<td style="text-align: right;">×1</td>
-<td style="text-align: right;">0.835</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">46–86</td>
-<td style="text-align: right;">0.034–0.064</td>
+<td style="text-align:right">2593</td>
+<td style="text-align:right">×1</td>
+<td style="text-align:right">0.835</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">46–86</td>
+<td style="text-align:right">0.034–0.064</td>
 </tr>
 <tr>
 <td>ADPCM 2 бита</td>
-<td style="text-align: right;">1296</td>
-<td style="text-align: right;">×2</td>
-<td style="text-align: right;">0.817</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">60–80</td>
-<td style="text-align: right;">0.044–0.059</td>
+<td style="text-align:right">1296</td>
+<td style="text-align:right">×2</td>
+<td style="text-align:right">0.817</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">60–80</td>
+<td style="text-align:right">0.044–0.059</td>
 </tr>
 <tr>
 <td>VQ 8 + копия периода</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">×3.6</td>
-<td style="text-align: right;">0.772</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">×3.6</td>
+<td style="text-align:right">0.772</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
 </tr>
 <tr>
 <td>VQ 8</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">0.745</td>
-<td style="text-align: right;">1024</td>
-<td style="text-align: right;">35–50</td>
-<td style="text-align: right;">0.026–0.037</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">0.745</td>
+<td style="text-align:right">1024</td>
+<td style="text-align:right">35–50</td>
+<td style="text-align:right">0.026–0.037</td>
 </tr>
 <tr>
 <td>дельта-модуляция 1 бит (Джайант, подобранный автомат)</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">0.73</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">60–80</td>
-<td style="text-align: right;">0.044–0.059</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">0.73</td>
+<td style="text-align:right">512</td>
+<td style="text-align:right">60–80</td>
+<td style="text-align:right">0.044–0.059</td>
 </tr>
 <tr>
 <td>CVSD</td>
-<td style="text-align: right;">648</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">0.723</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">130–160</td>
-<td style="text-align: right;">0.096–0.119</td>
+<td style="text-align:right">648</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">0.723</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">130–160</td>
+<td style="text-align:right">0.096–0.119</td>
 </tr>
 <tr>
 <td>сигма-дельта 1 бит</td>
-<td style="text-align: right;">729</td>
-<td style="text-align: right;">×3.6</td>
-<td style="text-align: right;">0.706</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">40–50</td>
-<td style="text-align: right;">0.030–0.037</td>
+<td style="text-align:right">729</td>
+<td style="text-align:right">×3.6</td>
+<td style="text-align:right">0.706</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">40–50</td>
+<td style="text-align:right">0.030–0.037</td>
 </tr>
 <tr>
 <td>VQ 16 + копия периода</td>
-<td style="text-align: right;">365</td>
-<td style="text-align: right;">×7.1</td>
-<td style="text-align: right;">0.722</td>
-<td style="text-align: right;">2048</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
+<td style="text-align:right">365</td>
+<td style="text-align:right">×7.1</td>
+<td style="text-align:right">0.722</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
 </tr>
 <tr>
 <td>VQ 32 + копия периода</td>
-<td style="text-align: right;">183</td>
-<td style="text-align: right;">×14</td>
-<td style="text-align: right;">0.669</td>
-<td style="text-align: right;">4096</td>
-<td style="text-align: right;">55–70</td>
-<td style="text-align: right;">0.041–0.052</td>
+<td style="text-align:right">183</td>
+<td style="text-align:right">×14</td>
+<td style="text-align:right">0.669</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">55–70</td>
+<td style="text-align:right">0.041–0.052</td>
 </tr>
 <tr>
 <td>по периодам тона, книга 256, λ = 0.003</td>
-<td style="text-align: right;">149</td>
-<td style="text-align: right;">×17</td>
-<td style="text-align: right;">0.712</td>
-<td style="text-align: right;">6144</td>
-<td style="text-align: right;">50–70</td>
-<td style="text-align: right;">0.037–0.052</td>
+<td style="text-align:right">139</td>
+<td style="text-align:right">×19</td>
+<td style="text-align:right">0.728</td>
+<td style="text-align:right">6144</td>
+<td style="text-align:right">50–70</td>
+<td style="text-align:right">0.037–0.052</td>
 </tr>
 <tr>
 <td>по периодам тона, книга 256, λ = 0.03</td>
-<td style="text-align: right;">92</td>
-<td style="text-align: right;">×28</td>
-<td style="text-align: right;">0.690</td>
-<td style="text-align: right;">6144</td>
-<td style="text-align: right;">50–70</td>
-<td style="text-align: right;">0.037–0.052</td>
+<td style="text-align:right">81</td>
+<td style="text-align:right">×32</td>
+<td style="text-align:right">0.704</td>
+<td style="text-align:right">6144</td>
+<td style="text-align:right">50–70</td>
+<td style="text-align:right">0.037–0.052</td>
 </tr>
 <tr>
 <td>по периодам тона, книга 256, λ = 0.1</td>
-<td style="text-align: right;">80</td>
-<td style="text-align: right;">×32</td>
-<td style="text-align: right;">0.668</td>
-<td style="text-align: right;">6144</td>
-<td style="text-align: right;">50–70</td>
-<td style="text-align: right;">0.037–0.052</td>
+<td style="text-align:right">70</td>
+<td style="text-align:right">×37</td>
+<td style="text-align:right">0.682</td>
+<td style="text-align:right">6144</td>
+<td style="text-align:right">50–70</td>
+<td style="text-align:right">0.037–0.052</td>
 </tr>
 <tr>
 <td>по периодам тона, книга 64, λ = 0.03</td>
-<td style="text-align: right;">90</td>
-<td style="text-align: right;">×29</td>
-<td style="text-align: right;">0.666</td>
-<td style="text-align: right;">1536</td>
-<td style="text-align: right;">50–70</td>
-<td style="text-align: right;">0.037–0.052</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">×32</td>
+<td style="text-align:right">0.681</td>
+<td style="text-align:right">1536</td>
+<td style="text-align:right">50–70</td>
+<td style="text-align:right">0.037–0.052</td>
 </tr>
 </tbody>
 </table></div>
-<p>На 3889 Гц кодек по периодам тона даёт 73–139 Б/с (×14–26) при STOI 0.65–0.69;
+<p>На 3889 Гц кодек по периодам тона даёт 65–131 Б/с (×15–30) при STOI 0.66–0.70;
 MIPS на этой частоте на четверть меньше.</p>
+<p>С подъёмом верхних частот перед квантованием (a = 0.75, декодер тот же) STOI
+волновых кодеков выше: PCM 0.875, ADPCM 0.852, VQ 8 + копия 0.796, дельта-модуляция
+0.755, VQ 16 + копия 0.740. Подробно: <a href="ideas.html">docs/survey-ideas.md</a>.</p>
 <p>Музыка, 5186 Гц, A-SNR в дБ (STOI не считается, кодек по периодам тона неприменим):</p>
 <div class="scroll"><table>
 <thead>
 <tr>
 <th>кодек</th>
-<th style="text-align: right;">сжатие</th>
-<th style="text-align: right;">фортепиано</th>
-<th style="text-align: right;">группа</th>
-<th style="text-align: right;">речь</th>
+<th style="text-align:right">сжатие</th>
+<th style="text-align:right">фортепиано</th>
+<th style="text-align:right">группа</th>
+<th style="text-align:right">речь</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>PCM 4 бита</td>
-<td style="text-align: right;">×1</td>
-<td style="text-align: right;">12.0</td>
-<td style="text-align: right;">12.5</td>
-<td style="text-align: right;">11.0</td>
+<td style="text-align:right">×1</td>
+<td style="text-align:right">12.0</td>
+<td style="text-align:right">12.5</td>
+<td style="text-align:right">11.0</td>
 </tr>
 <tr>
 <td>ADPCM 2 бита</td>
-<td style="text-align: right;">×2</td>
-<td style="text-align: right;">11.3</td>
-<td style="text-align: right;">10.3</td>
-<td style="text-align: right;">9.4</td>
+<td style="text-align:right">×2</td>
+<td style="text-align:right">11.3</td>
+<td style="text-align:right">10.3</td>
+<td style="text-align:right">9.4</td>
 </tr>
 <tr>
 <td>VQ 8 + копия периода</td>
-<td style="text-align: right;">×3.6</td>
-<td style="text-align: right;">8.5</td>
-<td style="text-align: right;">6.0</td>
-<td style="text-align: right;">6.7</td>
+<td style="text-align:right">×3.6</td>
+<td style="text-align:right">8.5</td>
+<td style="text-align:right">6.0</td>
+<td style="text-align:right">6.7</td>
 </tr>
 <tr>
 <td>VQ 8</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">6.6</td>
-<td style="text-align: right;">4.8</td>
-<td style="text-align: right;">4.8</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">6.6</td>
+<td style="text-align:right">4.8</td>
+<td style="text-align:right">4.8</td>
 </tr>
 <tr>
 <td>дельта-модуляция, подобранный автомат</td>
-<td style="text-align: right;">×4</td>
-<td style="text-align: right;">5.4</td>
-<td style="text-align: right;">4.0</td>
-<td style="text-align: right;">3.1</td>
+<td style="text-align:right">×4</td>
+<td style="text-align:right">5.4</td>
+<td style="text-align:right">4.0</td>
+<td style="text-align:right">3.1</td>
 </tr>
 <tr>
 <td>VQ 16 + копия периода</td>
-<td style="text-align: right;">×7.1</td>
-<td style="text-align: right;">6.5</td>
-<td style="text-align: right;">3.5</td>
-<td style="text-align: right;">4.5</td>
+<td style="text-align:right">×7.1</td>
+<td style="text-align:right">6.5</td>
+<td style="text-align:right">3.5</td>
+<td style="text-align:right">4.5</td>
 </tr>
 <tr>
 <td>VQ 32 + копия периода</td>
-<td style="text-align: right;">×14</td>
-<td style="text-align: right;">5.5</td>
-<td style="text-align: right;">2.3</td>
-<td style="text-align: right;">3.2</td>
+<td style="text-align:right">×14</td>
+<td style="text-align:right">5.5</td>
+<td style="text-align:right">2.3</td>
+<td style="text-align:right">3.2</td>
 </tr>
 </tbody>
 </table></div>
 <p>Сколько речи помещается в банк 16 КБ вместе с таблицами (5186 Гц): PCM — 6 с,
-ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона — 111 с (256 форм) или
-165 с (64 формы). В формате AYMax (15556 Гц) — 2 с.</p>
+ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона — 126 с (256 форм) или
+186 с (64 формы). В формате AYMax (15556 Гц) — 2 с.</p>
 <p>Полная таблица: <a href="index.html">results/results.md</a>.
 Послушать: <a href="https://pixelmatter.org/tools/snd-compr/">https://pixelmatter.org/tools/snd-compr/</a>. GitHub не проигрывает звук в
 репозитории, поэтому страница со звуком собирается отдельно (<code>tools/site.py</code>).</p>
 <h2>Выводы</h2>
 <ol>
 <li>Сжатие без потерь мало что даёт. Условная энтропия 2-го порядка 4-битного потока
-   речи — 1.6–2.0 бита на отсчёт, LZMA — 1.8–2.3 (<code>tools/lossless_bound.py</code>).
-   Это предел около ×2.2–2.6 при дорогом декодере.</li>
+речи — 1.6–2.0 бита на отсчёт, LZMA — 1.8–2.3 (<code>tools/lossless_bound.py</code>).
+Это предел около ×2.2–2.6 при дорогом декодере.</li>
 <li>ADPCM 2 бита в виде автомата с таблицей переходов сжимает вдвое почти без потери
-   разборчивости (0.817 против 0.835) и укладывается в одну голову 86 T.</li>
+разборчивости (0.817 против 0.835) и укладывается в одну голову 86 T.</li>
 <li>На 1 бит/отсчёт все дельта-модуляции дают одинаковую разборчивость (0.72–0.73).
-   VQ с байтом на 8 отсчётов при том же потоке лучше (0.745) и декодируется дешевле.
-   Копирование прошлого периода добавляет ещё 0.02–0.03 за 1 бит на кадр.</li>
+VQ с байтом на 8 отсчётов при том же потоке лучше (0.745) и декодируется дешевле.
+Копирование прошлого периода добавляет ещё 0.02–0.03 за 1 бит на кадр.</li>
 <li>Сигма-дельта на 4–6 кГц проигрывает: без запаса по частоте шум некуда вытеснять.</li>
-<li>Ниже 300 Б/с выигрывает кодирование по периодам основного тона: 80–150 Б/с при
-   STOI 0.67–0.71. Кадровому VQ для той же разборчивости нужно 320–365 Б/с.
-   Поток почти не зависит от частоты дискретизации, поэтому для него выгоднее 5186 Гц.</li>
-<li>Кодовая книга форм сопоставима с потоком: 6 КБ таблиц против 8.6 КБ потока на 94 с.
-   Книга из 64 форм (1.5 КБ) стоит 0.02 STOI. Вариант с периодом из нескольких частей
-   окупается только выше 250 Б/с (+0.015 STOI), в итоговый прогон не включён.</li>
+<li>Ниже 300 Б/с выигрывает кодирование по периодам основного тона: 70–140 Б/с при
+STOI 0.68–0.73. Кадровому VQ для той же разборчивости нужно 320–365 Б/с.
+Поток почти не зависит от частоты дискретизации, поэтому для него выгоднее 5186 Гц.</li>
+<li>Кодовая книга форм сопоставима с потоком: 6 КБ таблиц против 7.6 КБ потока на 94 с.
+Книга из 64 форм (1.5 КБ) стоит 0.02 STOI. Вариант с периодом из нескольких частей
+окупается только выше 250 Б/с (+0.015 STOI), в итоговый прогон не включён.</li>
 <li>Понижение частоты с 5186 до 3889 Гц стоит 0.02–0.04 STOI при том же кодеке.</li>
 <li>Дизеринг и формирование шума wav2ays на 4–6 кГц ухудшают результат: STOI 0.817
-   против 0.835, A-SNR 7.4 против 11.0 дБ. Для таких частот стоит использовать
-   <code>--no-dither --no-noise-shaping</code>.</li>
+против 0.835, A-SNR 7.4 против 11.0 дБ. Для таких частот стоит использовать
+<code>--no-dither --no-noise-shaping</code>.</li>
 <li>Отображение <code>antidc</code> для речи обязательно. В раннем замере на 7.8 кГц (собственная
-   реализация того же приёма) фиксированное смещение давало SNR около 8 дБ,
-   следование огибающей — 13–15 дБ.</li>
+реализация того же приёма) фиксированное смещение давало SNR около 8 дБ,
+следование огибающей — 13–15 дБ.</li>
 <li>Сдвиг формы по уровням (громкость прибавлением константы к кодам) в кадровом VQ дал
-    всего +0.4 дБ при равном потоке; оставлен только в кодеке по периодам тона.</li>
+всего +0.4 дБ при равном потоке; оставлен только в кодеке по периодам тона.</li>
 <li>На музыке порядок кодеков тот же. Фортепиано кодируется легче речи, плотная
-    группа на ×8 и выше — хуже: копировать нечего, одного периода в смеси нет.
-    Главная потеря для музыки — сама частота 4–6 кГц (полоса 1.9–2.6 кГц), она в
-    A-SNR не входит. Кодек по периодам тона к музыке неприменим.</li>
+группа на ×8 и выше — хуже: копировать нечего, одного периода в смеси нет.
+Главная потеря для музыки — сама частота 4–6 кГц (полоса 1.9–2.6 кГц), она в
+A-SNR не входит. Кодек по периодам тона к музыке неприменим.</li>
+<li>Подъём верхних частот перед квантованием (<code>y[n] = x[n] − 0.75·x[n−1]</code>) поднимает
+STOI волновых кодеков на 0.02–0.04 на 5186 Гц без изменения декодера; CVSD от
+него хуже. STOI не штрафует изменение тембра, нужна проверка на слух.</li>
+<li>В кодеке по периодам тона шумовая запись сокращена до 2 байт, а шум получил
+восемь «окрасок» (вероятность переключения между двумя уровнями): поток меньше
+на 7–13 %, STOI выше на 0.014–0.016. Больше записей на глухие участки ничего не дают.</li>
 </ol>
 <h2>Кодеки</h2>
 <p>Подробное описание каждого кодека (поток, декодер, кодер, параметры, результаты,
@@ -337,7 +351,7 @@ ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона �
 <th>кодек</th>
 <th>поток</th>
 <th>что делает декодер на отсчёт</th>
-<th style="text-align: right;">оценка, T</th>
+<th style="text-align:right">оценка, T</th>
 <th>таблицы</th>
 </tr>
 </thead>
@@ -346,49 +360,49 @@ ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона �
 <td>PCM 4 бита</td>
 <td>4 бит/отсчёт</td>
 <td>полубайт, OUT</td>
-<td style="text-align: right;">46–86 (есть в AYMax)</td>
+<td style="text-align:right">46–86 (есть в AYMax)</td>
 <td>нет</td>
 </tr>
 <tr>
 <td>ADPCM / дельта-модуляция как автомат</td>
 <td>2 или 1 бит/отсчёт</td>
 <td>выделить код, <code>состояние = T[код][состояние]</code>, OUT состояния</td>
-<td style="text-align: right;">60–80</td>
+<td style="text-align:right">60–80</td>
 <td>256 Б на значение кода</td>
 </tr>
 <tr>
 <td>CVSD</td>
 <td>1 бит/отсчёт</td>
 <td>история 3 бит, шаг, интегратор, таблица уровня, OUT</td>
-<td style="text-align: right;">130–160</td>
+<td style="text-align:right">130–160</td>
 <td>256 Б</td>
 </tr>
 <tr>
 <td>сигма-дельта с парой уровней</td>
 <td>1 бит/отсчёт + байт на блок</td>
 <td>бит выбирает один из двух уровней, OUT</td>
-<td style="text-align: right;">40–50</td>
+<td style="text-align:right">40–50</td>
 <td>нет</td>
 </tr>
 <tr>
 <td>VQ</td>
 <td>1 байт на 8/16/32 отсчёта</td>
 <td>чтение строки кодовой книги, OUT</td>
-<td style="text-align: right;">35–50</td>
+<td style="text-align:right">35–50</td>
 <td>256 строк</td>
 </tr>
 <tr>
 <td>VQ + копия периода</td>
 <td>9 бит на кадр</td>
 <td>чтение книги или кольца, запись в кольцо, OUT</td>
-<td style="text-align: right;">55–70</td>
+<td style="text-align:right">55–70</td>
 <td>книга + кольцо 256 Б</td>
 </tr>
 <tr>
 <td>по периодам основного тона</td>
-<td>3 байта на серию</td>
-<td>чтение формы + сдвиг, OUT; или бит шума выбирает уровень</td>
-<td style="text-align: right;">50–70, разбор записи 60–100 раз в серию</td>
+<td>3 байта на звонкую серию, 2 на шумовую</td>
+<td>чтение формы + сдвиг, OUT; или случайное переключение между двумя уровнями</td>
+<td style="text-align:right">50–70, разбор записи 60–100 раз в серию</td>
 <td>формы периодов</td>
 </tr>
 </tbody>
@@ -412,24 +426,24 @@ ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона �
 форма одного периода из книги, длина периода, сдвиг уровня (на
 логарифмическом ЦАП прибавление константы к кодам меняет громкость) и число
 повторов. Промежуток: пара уровней, между которыми выход переключается
-псевдослучайным битом; одинаковые уровни дают тишину. Серии выбираются
+случайно с вероятностью, заданной окраской шума; одинаковые уровни дают тишину. Серии выбираются
 динамическим программированием по критерию «ошибка + λ·биты». Выход не
 совпадает с исходником по отсчётам, поэтому SNR для него не считается.</p>
 <h2>Ограничения</h2>
 <ul>
 <li>Качество оценено только объективно (STOI, A-SNR). На таких уровнях искажений STOI —
-  грубая мера, решает прослушивание.</li>
+грубая мера, решает прослушивание.</li>
 <li>Кодек по периодам тона зависит от разметки основного тона; её ошибки слышны как
-  хрипота и скачки тона. Невокализованные звуки заменены белым шумом.</li>
+хрипота и скачки тона. Невокализованные звуки заменены шумом между двумя уровнями.</li>
 <li>Таблицы обучены на шести голосах сразу. Для одного голоса книга может быть меньше
-  или качество выше; это не измерено.</li>
+или качество выше; это не измерено.</li>
 <li>Оценки тактов декодеров не проверены кодом Z80.</li>
 <li>CVSD кодируется жадно, автоматы — поиском Витерби, что даёт автоматам преимущество.</li>
 <li>Использован один канал AY. Три канала подняли бы разрешение ЦАП; не исследовано.</li>
 <li>Музыка оценена только по A-SNR; меры качества для музыки не подключались.</li>
 <li>Файлы для прослушивания сжаты в MP3 64 кбит/с.</li>
 <li>Таблицы и поток в оценках упакованы по 4 бита на код; хранение по байту на код
-  удваивает таблицы и ускоряет декодер.</li>
+удваивает таблицы и ускоряет декодер.</li>
 </ul>
 <h2>Запуск</h2>
 <pre><code class="language-bash">git submodule update --init
@@ -449,14 +463,17 @@ ADPCM — 12 с, VQ 16 + копия — 39 с, по периодам тона �
 (Pixel-Matter/Pixel-Matter.github.io); <code>tools/site.py --head ФАЙЛ</code> вставляет в страницы
 его <code>_includes/head-custom.html</code>.
 <code>tools/lossless_bound.py</code> печатает энтропии и LZMA для 4-битного потока.
+<code>tools/exp_preemphasis.py</code> и <code>tools/exp_noise.py</code> — опыты с подъёмом ВЧ и шумовой записью.
 <code>tools/stoi_anchors.py</code> печатает STOI цепочки без кодека по стадиям.</p>
 <p>Документация:</p>
 <ul>
 <li><a href="codecs.html">docs/codecs.md</a> — раздел на каждый кодек.</li>
 <li><a href="metrics.html">docs/metrics.md</a> — STOI, A-SNR, степень сжатия, MIPS, граница сжатия без потерь.</li>
 <li><a href="music.html">docs/music.md</a> — музыкальные фрагменты и результаты на них.</li>
+<li><a href="ideas.html">docs/survey-ideas.md</a> — проверка идей из обзора: подъём ВЧ, окраска шума, короткие записи.</li>
 <li><a href="survey.html">docs/speech-codecs-survey.md</a> — обзор опубликованных речевых кодеков.</li>
 </ul>
+
 </main>
 </body>
 </html>
