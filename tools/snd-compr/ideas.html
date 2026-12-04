@@ -55,7 +55,7 @@ pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6p
 audio { height: 32px; width: 240px; display: block; }
 /* comparison tables: the name column takes the free width and holds the longest name in two lines at 250px;
    every other column is as narrow as its content, so its header is broken into lines with <br> */
-.fragment :is(th, td) { padding: 7px 8px; }
+.fragment :is(th, td) { padding: 7px; }
 .fragment :is(th, td):first-child { min-width: min(250px, 60vw); padding-left: 12px; text-wrap: balance; }
 .fragment :is(th, td):not(:first-child) { width: 1px; }
 .fragment :is(th, td):last-child { padding-right: 12px; }
