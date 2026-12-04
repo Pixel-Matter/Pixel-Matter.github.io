@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the choice of fragment, output and treble lift; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > p:has(img) { max-width: 860px; }
+img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.choice[hidden] { display: none; }
+.choice > span { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<main class="text">
+<h1>Два канала AY как линейный ЦАП</h1>
+<p>Гипотеза: вместо одного канала с логарифмической шкалой громкости использовать
+два. Каждому из 16 кодов соответствует пара громкостей, каналы сводятся в моно,
+и суммы подобраны так, чтобы 16 уровней шли с равным шагом.</p>
+<p>Проверено на тех же корпусах, что и основной прогон. На странице сравнения
+вариант включается переключателем «Вывод».</p>
+<h2>Хватает ли двух каналов</h2>
+<p>Один канал даёт 16 амплитуд с шагом около 3 дБ. Два канала дают 136 разных сумм,
+три — 816. Насколько точно из них собирается равномерная шкала (наибольшее
+отклонение от прямой, в долях шага; <code>tools/exp_channels.py</code>):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align:right">каналов</th>
+<th style="text-align:right">сумм</th>
+<th style="text-align:right">16 уровней</th>
+<th style="text-align:right">32 уровня</th>
+<th style="text-align:right">64 уровня</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">2.0</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">136</td>
+<td style="text-align:right">0.07</td>
+<td style="text-align:right">0.49</td>
+<td style="text-align:right">1.02</td>
+</tr>
+<tr>
+<td style="text-align:right">3</td>
+<td style="text-align:right">816</td>
+<td style="text-align:right">0.02</td>
+<td style="text-align:right">0.04</td>
+<td style="text-align:right">0.14</td>
+</tr>
+</tbody>
+</table></div>
+<p>Для 16 линейных уровней двух каналов хватает. Для 32 уровней двух каналов уже
+мало, нужны три.</p>
+<p>Таблица, которая используется в прогоне (<code>ay.LINEAR2</code>). Полная шкала выбрана в
+диапазоне 1.0–1.5 от громкости одного канала так, чтобы отклонение было
+наименьшим; получилось 1.27, то есть на 2.1 дБ громче одного канала. Отклонение
+от прямой — до 0.10 шага (в таблице выше 0.07 — для шкалы тише одного канала).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align:right">код</th>
+<th style="text-align:right">канал A</th>
+<th style="text-align:right">канал B</th>
+<th style="text-align:right">сумма</th>
+<th style="text-align:right">в шагах шкалы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0.000</td>
+<td style="text-align:right">0.00</td>
+</tr>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">0.086</td>
+<td style="text-align:right">1.01</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">0.172</td>
+<td style="text-align:right">2.03</td>
+</tr>
+<tr>
+<td style="text-align:right">3</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">0.253</td>
+<td style="text-align:right">2.99</td>
+</tr>
+<tr>
+<td style="text-align:right">4</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">0.338</td>
+<td style="text-align:right">3.99</td>
+</tr>
+<tr>
+<td style="text-align:right">5</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">0.419</td>
+<td style="text-align:right">4.94</td>
+</tr>
+<tr>
+<td style="text-align:right">6</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">0.507</td>
+<td style="text-align:right">5.98</td>
+</tr>
+<tr>
+<td style="text-align:right">7</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">0.584</td>
+<td style="text-align:right">6.90</td>
+</tr>
+<tr>
+<td style="text-align:right">8</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">0.681</td>
+<td style="text-align:right">8.04</td>
+</tr>
+<tr>
+<td style="text-align:right">9</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">0.762</td>
+<td style="text-align:right">8.99</td>
+</tr>
+<tr>
+<td style="text-align:right">10</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">0.840</td>
+<td style="text-align:right">9.92</td>
+</tr>
+<tr>
+<td style="text-align:right">11</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">0.928</td>
+<td style="text-align:right">10.95</td>
+</tr>
+<tr>
+<td style="text-align:right">12</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">1.011</td>
+<td style="text-align:right">11.93</td>
+</tr>
+<tr>
+<td style="text-align:right">13</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">1.098</td>
+<td style="text-align:right">12.96</td>
+</tr>
+<tr>
+<td style="text-align:right">14</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">1.178</td>
+<td style="text-align:right">13.91</td>
+</tr>
+<tr>
+<td style="text-align:right">15</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">1.271</td>
+<td style="text-align:right">15.00</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Что это даёт на PCM</h2>
+<p>Речь, 5186 Гц, среднее по четырём голосам. Подготовка двух видов: <code>antidc</code>, как
+в основном прогоне (нижняя огибающая сигнала прижата к нулю ЦАП), и
+симметричная (сигнал вокруг середины шкалы).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>вывод</th>
+<th style="text-align:right">бит/отсчёт</th>
+<th>подготовка</th>
+<th style="text-align:right">STOI</th>
+<th style="text-align:right">A-SNR, дБ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 канал, логарифмическая шкала</td>
+<td style="text-align:right">4</td>
+<td>antidc</td>
+<td style="text-align:right">0.835</td>
+<td style="text-align:right">11.0</td>
+</tr>
+<tr>
+<td>2 канала, 16 линейных уровней</td>
+<td style="text-align:right">4</td>
+<td>antidc</td>
+<td style="text-align:right">0.840</td>
+<td style="text-align:right">12.8</td>
+</tr>
+<tr>
+<td>2 канала, 16 уровней, подобранных по сигналу</td>
+<td style="text-align:right">4</td>
+<td>antidc</td>
+<td style="text-align:right">0.855</td>
+<td style="text-align:right">13.2</td>
+</tr>
+<tr>
+<td>3 канала, 32 линейных уровня</td>
+<td style="text-align:right">5</td>
+<td>antidc</td>
+<td style="text-align:right">0.876</td>
+<td style="text-align:right">18.6</td>
+</tr>
+<tr>
+<td>2 канала, все 136 сумм</td>
+<td style="text-align:right">8</td>
+<td>antidc</td>
+<td style="text-align:right">0.894</td>
+<td style="text-align:right">26.1</td>
+</tr>
+<tr>
+<td>1 канал, логарифмическая шкала</td>
+<td style="text-align:right">4</td>
+<td>симметричная</td>
+<td style="text-align:right">0.769</td>
+<td style="text-align:right">6.9</td>
+</tr>
+<tr>
+<td>2 канала, 16 линейных уровней</td>
+<td style="text-align:right">4</td>
+<td>симметричная</td>
+<td style="text-align:right">0.818</td>
+<td style="text-align:right">10.3</td>
+</tr>
+<tr>
+<td>2 канала, 16 уровней, подобранных по сигналу</td>
+<td style="text-align:right">4</td>
+<td>симметричная</td>
+<td style="text-align:right">0.851</td>
+<td style="text-align:right">14.3</td>
+</tr>
+<tr>
+<td>3 канала, 32 линейных уровня</td>
+<td style="text-align:right">5</td>
+<td>симметричная</td>
+<td style="text-align:right">0.858</td>
+<td style="text-align:right">16.6</td>
+</tr>
+<tr>
+<td>2 канала, все 136 сумм</td>
+<td style="text-align:right">8</td>
+<td>симметричная</td>
+<td style="text-align:right">0.873</td>
+<td style="text-align:right">21.7</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Линейная шкала из 16 уровней почти ничего не добавляет: +0.005 STOI и
++1.8 дБ. Уровней по-прежнему 16, а логарифмическая шкала с подготовкой
+<code>antidc</code> уже хорошо подходит к речи: тихие участки попадают на мелкие шаги.</li>
+<li>С симметричной подготовкой линейная шкала хуже, чем с <code>antidc</code>: тихим участкам
+достаётся 2–3 уровня из 16.</li>
+<li>16 уровней, подобранных по распределению сигнала из тех же 136 сумм
+(квантователь Ллойда — Макса), дают 0.855. Это не линейная и не
+логарифмическая шкала; декодеру всё равно, какая таблица пар.</li>
+<li>Выигрыш от второго канала — в числе уровней: все 136 сумм дают 0.894 и
+26 дБ, но поток 8 бит на отсчёт.</li>
+<li>Задержка между записями в два регистра (38 T) учтена в эмуляции; в отдельной
+проверке без неё STOI отличался на 0.001.</li>
+</ul>
+<p>В основной прогон из этой таблицы вошла строка «16 линейных уровней, antidc».</p>
+<h2>Все кодеки на линейной шкале</h2>
+<p>Основной прогон (<code>tools/bench.py</code>, корпус <code>speech-2ch</code>): те же кодеки, таблицы и
+книги обучены заново на линейной шкале. Речь, 5186 Гц; поток у всех кодеков тот
+же, что с одним каналом.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>кодек</th>
+<th style="text-align:right">A-SNR, 1 канал</th>
+<th style="text-align:right">A-SNR, 2 канала</th>
+<th style="text-align:right">STOI, 1 канал</th>
+<th style="text-align:right">STOI, 2 канала</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PCM 4 бита, ближайший уровень</td>
+<td style="text-align:right">11.0</td>
+<td style="text-align:right">12.8</td>
+<td style="text-align:right">0.835</td>
+<td style="text-align:right">0.840</td>
+</tr>
+<tr>
+<td>PCM 4 бита, квантователь wav2ays</td>
+<td style="text-align:right">7.4</td>
+<td style="text-align:right">8.3</td>
+<td style="text-align:right">0.817</td>
+<td style="text-align:right">0.823</td>
+</tr>
+<tr>
+<td>ADPCM 2 бита</td>
+<td style="text-align:right">9.4</td>
+<td style="text-align:right">9.1</td>
+<td style="text-align:right">0.817</td>
+<td style="text-align:right">0.820</td>
+</tr>
+<tr>
+<td>дельта-модуляция, подобранный автомат</td>
+<td style="text-align:right">3.1</td>
+<td style="text-align:right">4.2</td>
+<td style="text-align:right">0.728</td>
+<td style="text-align:right">0.720</td>
+</tr>
+<tr>
+<td>дельта-модуляция Джайанта</td>
+<td style="text-align:right">1.5</td>
+<td style="text-align:right">2.4</td>
+<td style="text-align:right">0.732</td>
+<td style="text-align:right">0.732</td>
+</tr>
+<tr>
+<td>CVSD</td>
+<td style="text-align:right">1.6</td>
+<td style="text-align:right">1.8</td>
+<td style="text-align:right">0.723</td>
+<td style="text-align:right">0.725</td>
+</tr>
+<tr>
+<td>сигма-дельта с парой уровней</td>
+<td style="text-align:right">−3.2</td>
+<td style="text-align:right">−1.5</td>
+<td style="text-align:right">0.706</td>
+<td style="text-align:right">0.379</td>
+</tr>
+<tr>
+<td>VQ 8</td>
+<td style="text-align:right">4.8</td>
+<td style="text-align:right">5.4</td>
+<td style="text-align:right">0.745</td>
+<td style="text-align:right">0.749</td>
+</tr>
+<tr>
+<td>VQ 8 + копия периода</td>
+<td style="text-align:right">6.7</td>
+<td style="text-align:right">7.1</td>
+<td style="text-align:right">0.772</td>
+<td style="text-align:right">0.775</td>
+</tr>
+<tr>
+<td>VQ 16</td>
+<td style="text-align:right">2.9</td>
+<td style="text-align:right">3.5</td>
+<td style="text-align:right">0.692</td>
+<td style="text-align:right">0.693</td>
+</tr>
+<tr>
+<td>VQ 16 + копия периода</td>
+<td style="text-align:right">4.5</td>
+<td style="text-align:right">4.9</td>
+<td style="text-align:right">0.722</td>
+<td style="text-align:right">0.719</td>
+</tr>
+<tr>
+<td>VQ 32</td>
+<td style="text-align:right">2.0</td>
+<td style="text-align:right">2.3</td>
+<td style="text-align:right">0.645</td>
+<td style="text-align:right">0.640</td>
+</tr>
+<tr>
+<td>VQ 32 + копия периода</td>
+<td style="text-align:right">3.2</td>
+<td style="text-align:right">3.4</td>
+<td style="text-align:right">0.669</td>
+<td style="text-align:right">0.667</td>
+</tr>
+<tr>
+<td>по периодам тона, книга 256, λ = 0.003</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.728</td>
+<td style="text-align:right">0.701</td>
+</tr>
+<tr>
+<td>по периодам тона, книга 256, λ = 0.03</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.704</td>
+<td style="text-align:right">0.678</td>
+</tr>
+<tr>
+<td>по периодам тона, книга 256, λ = 0.1</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.682</td>
+<td style="text-align:right">0.660</td>
+</tr>
+<tr>
+<td>по периодам тона, книга 64, λ = 0.03</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0.681</td>
+<td style="text-align:right">0.650</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>У волновых кодеков A-SNR выше на 0.2–1.8 дБ, STOI меняется в пределах ±0.008.
+На 3889 Гц то же: STOI в пределах ±0.009.</li>
+<li>Кодек по периодам тона теряет 0.02–0.03. Его запись сдвигает форму периода на
+несколько кодов; на логарифмической шкале сдвиг кода — это изменение громкости
+формы, на линейной — добавление постоянной составляющей. Одна форма из книги
+перестаёт подходить к периодам разной громкости.</li>
+<li>Сигма-дельта перестаёт работать (0.379). Её кодер выбирает пару уровней по
+низкочастотной ошибке; на равномерной шкале наименьшую такую ошибку даёт пара из
+двух одинаковых уровней, и выход превращается в ступеньку на блок. Критерий под
+линейную шкалу не перенастраивался.</li>
+<li>На музыке (A-SNR, 5186 Гц): у плотной записи группы PCM выигрывает 3.3 дБ
+(15.8 против 12.5), у фортепиано теряет 0.4 дБ; ADPCM хуже на 0.4–1.5 дБ; VQ в
+пределах ±0.2 дБ. Группа занимает всю шкалу, и равные шаги ей подходят;
+фортепиано с затухающими нотами, как и речь, выигрывает от мелких шагов внизу.
+Полные таблицы: <a href="index.html">results.md</a>.</li>
+</ul>
+<h2>Больше уровней в таблицах кодеков</h2>
+<p>Кодеки, которые хранят уровни в таблицах, могут записать в таблицу не код из 16,
+а пару громкостей — любую из 136 сумм. Поток не меняется, запись таблицы
+занимает байт вместо полубайта. Проверено на VQ (<code>tools/exp_channels.py</code>), речь,
+5186 Гц, STOI / A-SNR:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>кодек</th>
+<th style="text-align:right">книга в 16 уровнях (1 канал)</th>
+<th style="text-align:right">книга в 136 суммах (2 канала)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VQ 8</td>
+<td style="text-align:right">0.745 / 4.8</td>
+<td style="text-align:right">0.760 / 5.6</td>
+</tr>
+<tr>
+<td>VQ 8 + копия периода</td>
+<td style="text-align:right">0.772 / 6.7</td>
+<td style="text-align:right">0.787 / 7.4</td>
+</tr>
+<tr>
+<td>VQ 16</td>
+<td style="text-align:right">0.692 / 2.9</td>
+<td style="text-align:right">0.702 / 3.6</td>
+</tr>
+<tr>
+<td>VQ 16 + копия периода</td>
+<td style="text-align:right">0.722 / 4.5</td>
+<td style="text-align:right">0.727 / 5.1</td>
+</tr>
+<tr>
+<td>VQ 32</td>
+<td style="text-align:right">0.645 / 2.0</td>
+<td style="text-align:right">0.647 / 2.4</td>
+</tr>
+<tr>
+<td>VQ 32 + копия периода</td>
+<td style="text-align:right">0.669 / 3.2</td>
+<td style="text-align:right">0.670 / 3.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Прирост +0.015 на кадрах по 8 отсчётов и около нуля на кадрах по 32: при
+256 записях книги ошибку определяет размер книги, а не число уровней.</p>
+<h2>Цена в декодере</h2>
+<ul>
+<li>Вторая запись в регистр AY на каждый отсчёт и выбор пары громкостей по коду.
+Оценка: +60–70 T на отсчёт (кодом Z80 не проверена), таблица пар — 16 байт.
+На 5186 Гц это +0.044–0.052 MIPS.</li>
+<li>Занят второй канал AY.</li>
+<li>Две записи идут не одновременно, между ними около 38 T выход равен
+промежуточной сумме. В эмуляции это учтено.</li>
+</ul>
+<h2>Ограничения</h2>
+<ul>
+<li>Эмулятор складывает каналы линейно. На машине, где выходы каналов AY
+соединены напрямую, сумма нелинейна, и таблицу пар нужно подбирать по
+измеренным уровням этой машины. Способ подбора тот же.</li>
+<li>Таблица линейной шкалы зависит от таблицы уровней одного канала; для YM2149
+она другая.</li>
+<li>Симметричная подготовка проверена только на PCM.</li>
+</ul>
+<h2>Итог</h2>
+<p>Двух каналов для линейной шкалы из 16 уровней хватает. Сама линейная шкала
+кодекам почти ничего не даёт, а кодеку по периодам тона и сигма-дельте вредит:
+логарифмическая шкала с подготовкой <code>antidc</code> уже подходит к речи. Второй канал
+полезен как источник дополнительных уровней — 16 уровней, подобранных по
+сигналу (PCM 0.855 против 0.835), или все 136 сумм в таблицах VQ и в PCM с
+потоком 8 бит на отсчёт (0.894).</p>
+
+</main>
+</body>
+</html>

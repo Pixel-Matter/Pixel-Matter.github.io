@@ -13,7 +13,7 @@ gtag("js", new Date());
 gtag("config", "G-4QQYBQ6M01");
 </script>
 <style>
-/* layout: sticky bar with the fragment choice; one table per sample rate;
+/* layout: sticky bar with the choice of fragment, output and treble lift; one table per sample rate;
    docs as a text column whose tables may grow wider than the text */
 :root {
   --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
@@ -54,10 +54,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
 audio { height: 32px; width: 240px; display: block; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
-       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.bar > [hidden] { display: none; }
-.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.choice[hidden] { display: none; }
+.choice > span { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 4px; }
 .choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
 .choice input { position: absolute; opacity: 0; }
 .choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -77,7 +77,8 @@ audio { height: 32px; width: 240px; display: block; }
 проигрывателем для каждого кодека, выбор фрагмента, описания кодеков.</p>
 <h2>Условия</h2>
 <ul>
-<li>Один канал AY, регистр громкости как 4-битный логарифмический ЦАП.</li>
+<li>Один канал AY, регистр громкости как 4-битный логарифмический ЦАП. Отдельно проверен
+вывод на два канала с линейной шкалой из 16 уровней: <a href="channels.html">docs/two-channels.md</a>.</li>
 <li>Подготовка сигнала: <a href="https://github.com/ruguevara/wav2ays">wav2ays</a> (сабмодуль), отображение <code>antidc</code>.</li>
 <li>Звук для оценки и прослушивания: эмуляция AY через <code>pyayay</code>.</li>
 <li>Частота дискретизации 5186 Гц (отсчёт раз в 3 кванта по 228 T) и 3889 Гц (раз в 4 кванта).</li>
@@ -341,6 +342,12 @@ STOI волновых кодеков на 0.02–0.04 на 5186 Гц без из
 <li>В кодеке по периодам тона шумовая запись сокращена до 2 байт, а шум получил
 восемь «окрасок» (вероятность переключения между двумя уровнями): поток меньше
 на 7–13 %, STOI выше на 0.014–0.016. Больше записей на глухие участки ничего не дают.</li>
+<li>Два канала AY, сведённые в моно, дают линейную шкалу из 16 уровней с отклонением
+до 0.1 шага. Кодекам она почти ничего не добавляет: PCM 0.840 против 0.835,
+остальные волновые в пределах ±0.008, кодек по периодам тона теряет 0.02–0.03.
+Второй канал полезен числом уровней: 16 уровней, подобранных по сигналу, дают
+PCM 0.855, все 136 сумм — 0.894 при 8 битах на отсчёт, книга VQ в 136 суммах —
++0.015 на кадрах по 8. Подробно: <a href="channels.html">docs/two-channels.md</a>.</li>
 </ol>
 <h2>Кодеки</h2>
 <p>Подробное описание каждого кодека (поток, декодер, кодер, параметры, результаты,
@@ -469,6 +476,7 @@ STOI волновых кодеков на 0.02–0.04 на 5186 Гц без из
 его <code>_includes/head-custom.html</code>.
 <code>tools/lossless_bound.py</code> печатает энтропии и LZMA для 4-битного потока.
 <code>tools/exp_preemphasis.py</code> и <code>tools/exp_noise.py</code> — опыты с подъёмом ВЧ и шумовой записью.
+<code>tools/exp_channels.py</code> — шкалы из нескольких каналов AY.
 <code>tools/stoi_anchors.py</code> печатает STOI цепочки без кодека по стадиям.</p>
 <p>Документация:</p>
 <ul>
@@ -476,6 +484,7 @@ STOI волновых кодеков на 0.02–0.04 на 5186 Гц без из
 <li><a href="metrics.html">docs/metrics.md</a> — STOI, A-SNR, степень сжатия, MIPS, граница сжатия без потерь.</li>
 <li><a href="music.html">docs/music.md</a> — музыкальные фрагменты и результаты на них.</li>
 <li><a href="ideas.html">docs/survey-ideas.md</a> — проверка идей из обзора: подъём ВЧ, окраска шума, короткие записи.</li>
+<li><a href="channels.html">docs/two-channels.md</a> — два канала AY как линейный ЦАП и как источник дополнительных уровней.</li>
 <li><a href="survey.html">docs/speech-codecs-survey.md</a> — обзор опубликованных речевых кодеков.</li>
 </ul>
 
