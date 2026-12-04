@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the fragment choice; one table per sample rate; docs as a text column */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: 860px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html" aria-current="page">Обзор кодеков связи</a></nav>
+<main class="text">
+<h1>Обзор речевых кодеков связи: битрейт, качество, разборчивость, сложность декодера</h1>
+<p>Назначение: справочник опубликованных цифр для сравнения с нашими волновыми кодерами
+(ADPCM, ADM, CVSD, VQ, повтор периодов основного тона) под ZX Spectrum 128
+(Z80 3,5 МГц, AY-3-8910 как 4-битный логарифмический ЦАП, 4–6 кГц, 100–600 тактов на отсчёт).</p>
+<p>Обозначения:
+- <code>[N]</code> — номер источника в списке в конце; цифра взята из открытого (скачанного или прочитанного) источника.
+- <code>[N, аннот.]</code> — цифра взята из аннотации или выдачи поиска; полный текст открыть не удалось (DTIC отдаёт 403).
+- <strong>н.п.</strong> — не подтверждено: цифра по памяти, в открытых источниках не найдена.
+- <strong>Вывод</strong> — моё заключение, а не опубликованный результат.</p>
+<p>Шкалы, о которых надо помнить:
+- <strong>MOS</strong> — ACR, 1…5, если не сказано иное. MOS из разных тестов <strong>несравнимы</strong> между собой: другие язык, лаборатория и набор кодеков в тесте. Это прямо оговорено в ITU-R M.1309, прим. 6 [1].
+- <strong>MOS-LQO / PSQM</strong> — объективные оценки, а не слушатели.
+- <strong>DRT</strong> (Diagnostic Rhyme Test) — выбор из 2 слов, только начальные согласные, поправка на угадывание. Типичный диапазон для вокодеров 85–95.
+- <strong>MRT</strong> (Modified Rhyme Test) — выбор из 6 слов.
+- <strong>DAM</strong> — Diagnostic Acceptability Measure, шкала 0–100 (качество, не разборчивость).
+- <strong>STOI/ESTOI</strong> — объективные оценки разборчивости.</p>
+<hr />
+<h2>1. Сводная таблица</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Кодек</th>
+<th>Год</th>
+<th>Битрейт</th>
+<th>fs</th>
+<th>Класс</th>
+<th>MOS (условия)</th>
+<th>Разборчивость</th>
+<th>SNR</th>
+<th>Сложность декодера</th>
+<th>Источник</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G.711 PCM</td>
+<td>1972 н.п.</td>
+<td>64 кбит/с</td>
+<td>8 кГц</td>
+<td>волновой, лог. PCM</td>
+<td>4,1 (Cisco); PSQM 4,45 (идеал.)</td>
+<td>—</td>
+<td>—</td>
+<td>«medium» (Cisco)</td>
+<td>[7], [8]</td>
+</tr>
+<tr>
+<td>G.726 ADPCM 32</td>
+<td>1990</td>
+<td>32 кбит/с (4 бит/отсч.)</td>
+<td>8 кГц</td>
+<td>волновой, ADPCM</td>
+<td>4,0 (оценка, без ошибок); 3,65 ACR (тот же тест, что G.729A); 3,85 (Cisco)</td>
+<td>—</td>
+<td>—</td>
+<td>10 MIPS (DECT/CT2) или 1,0 Mops (PHS): разброс внутри одного документа</td>
+<td>[1], [6], [7]</td>
+</tr>
+<tr>
+<td>G.726 ADPCM 16/24/40</td>
+<td>1990</td>
+<td>16/24/40 кбит/с (2/3/5 бит)</td>
+<td>8 кГц</td>
+<td>ADPCM</td>
+<td><strong>не найдено</strong>; 16 и 24 кбит/с в G.726 предназначены для перегрузочных каналов DCME</td>
+<td>—</td>
+<td>—</td>
+<td>как у 32 кбит/с</td>
+<td>[8]</td>
+</tr>
+<tr>
+<td>CVSD (MIL-STD-188-113, TRI-TAC)</td>
+<td>1970 (Greefkes, Riemens)</td>
+<td>16 кбит/с (Армия США) / 32 кбит/с (ВВС США)</td>
+<td>= битрейт (1 бит/отсч.)</td>
+<td>дельта-модуляция, слоговое компандирование</td>
+<td>16 кбит/с: 2,93 (тихо), 2,50 (шум MCE), 2,11 (бабл 6 дБ)</td>
+<td>16 кбит/с: в «жёстких» шумах наивысший DRT из 4 кодеков (MELP, CELP, LPC-10e, CVSD)</td>
+<td>SNR задан только графиками в стандарте; холостой шум −40 дБм0 (16 к), −50 дБм0 (32 к)</td>
+<td><strong>0,1 MIPS, 1k RAM, 1k ROM</strong> (кодер+декодер)</td>
+<td>[2], [3], [16], [17]</td>
+</tr>
+<tr>
+<td>CVSD Bluetooth</td>
+<td>—</td>
+<td>64 кбит/с</td>
+<td>64 кГц</td>
+<td>CVSD</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>[17]</td>
+</tr>
+<tr>
+<td>LPC-10 / LPC-10e (FS-1015, FIPS 137)</td>
+<td>1984</td>
+<td>2400 бит/с, 54 бит / 22,5 мс</td>
+<td>8 кГц</td>
+<td>вокодер: LPC-10, импульс/шум</td>
+<td>2,78 (тихо), 2,07 (MCE)</td>
+<td>DRT 91,1 (тихо, 3 муж. диктора); в шумах HMMWV 31,7, M2 38,4, CH47 47,6</td>
+<td>—</td>
+<td>8,7 MIPS (кодер+декодер), 12,9k RAM</td>
+<td>[2], [3], [18, аннот.]</td>
+</tr>
+<tr>
+<td>LPC-10 с заполнением кадров (Lincoln)</td>
+<td>1984</td>
+<td>1200 бит/с</td>
+<td>8 кГц</td>
+<td>LPC-10 + повтор/интерполяция кадров</td>
+<td>—</td>
+<td>DRT 88,7 (тихо)</td>
+<td>—</td>
+<td>—</td>
+<td>[18, аннот.]</td>
+</tr>
+<tr>
+<td>FS-1016 CELP</td>
+<td>1991</td>
+<td>4800 бит/с</td>
+<td>8 кГц</td>
+<td>гибрид, CELP</td>
+<td>3,86 (тихо), 3,06 (MCE)</td>
+<td>DRT: близко к MELP в мягких условиях, ниже MELP в шумах</td>
+<td>—</td>
+<td>17,0 MIPS (кодер+декодер), 14,8k RAM</td>
+<td>[2], [3]</td>
+</tr>
+<tr>
+<td>MELP (MIL-STD-3005) / MELPe 2400 (STANAG 4591)</td>
+<td>1996/2002</td>
+<td>2400 бит/с, 54 бит / 22,5 мс</td>
+<td>8 кГц</td>
+<td>вокодер со смешанным возбуждением</td>
+<td>3,88 (тихо), 3,12 (MCE), 1,74 (бабл 6 дБ)</td>
+<td>DRT в мягких условиях: лучший из 4 кодеков, кроме P3C и MCE (значения на графике 85,4–92,3 для всех 4 кодеков)</td>
+<td>—</td>
+<td>20,43 MIPS всего, анализатор = 72 % → синтез ≈ 5,7 MIPS (<strong>вывод</strong>: вычислено); 98,2k RAM</td>
+<td>[2], [3], [4]</td>
+</tr>
+<tr>
+<td>MELPe 1200</td>
+<td>2002</td>
+<td>1200 бит/с, 81 бит / 67,5 мс (3 кадра)</td>
+<td>8 кГц</td>
+<td>MELP + совместное квантование 3 кадров</td>
+<td>3,47 (тихо), 2,68 (MCE)</td>
+<td>—</td>
+<td>—</td>
+<td>≈ как у 2400 по MIPS, больше памяти</td>
+<td>[3], [4]</td>
+</tr>
+<tr>
+<td>MELPe 600</td>
+<td>2005</td>
+<td>600 бит/с, 54 бит / 90 мс (4 кадра)</td>
+<td>8 кГц</td>
+<td>MELP + VQ/MQ 4 кадров</td>
+<td>качество «обычно лучше LPC-10e 2400» (патент)</td>
+<td>DRT «в пределах 3,5 пункта» от MELP 2400 (патент, условия не указаны)</td>
+<td>—</td>
+<td>≈ как у 2400</td>
+<td>[4], [5]</td>
+</tr>
+<tr>
+<td>GSM FR (RPE-LTP)</td>
+<td>1990 н.п.</td>
+<td>13 кбит/с</td>
+<td>8 кГц</td>
+<td>гибрид: RPE + LTP</td>
+<td>3,6–3,8 (оценка, без ошибок)</td>
+<td>—</td>
+<td>—</td>
+<td>2,5 MIPS (кодек)</td>
+<td>[1]</td>
+</tr>
+<tr>
+<td>GSM HR (VSELP)</td>
+<td>—</td>
+<td>5,6 кбит/с (112 бит / 20 мс)</td>
+<td>8 кГц</td>
+<td>VSELP</td>
+<td>3,5–3,7</td>
+<td>—</td>
+<td>—</td>
+<td>17,5 MIPS</td>
+<td>[1], [29]</td>
+</tr>
+<tr>
+<td>GSM EFR (ACELP)</td>
+<td>—</td>
+<td>12,2 кбит/с</td>
+<td>8 кГц</td>
+<td>ACELP</td>
+<td>4,1</td>
+<td>MRT 0,969 у AMR 12,2 в тишине [9]; совпадение AMR 12,2 с EFR — н.п.</td>
+<td>—</td>
+<td>15,4 WMOPS</td>
+<td>[1], [9]</td>
+</tr>
+<tr>
+<td>AMR-NB</td>
+<td>—</td>
+<td>4,75…12,2 кбит/с (8 режимов)</td>
+<td>8 кГц</td>
+<td>ACELP</td>
+<td>MOS-LQO растёт с битрейтом (числа только на графике)</td>
+<td>MRT R: 5,9 кбит/с — 0,939 (тихо), 0,450 (шум пилы); 12,2 — 0,969 / 0,561</td>
+<td>—</td>
+<td>—</td>
+<td>[9], [10]</td>
+</tr>
+<tr>
+<td>IS-54 / D-AMPS VSELP</td>
+<td>—</td>
+<td>7,95 кбит/с (159 бит / 20 мс)</td>
+<td>8 кГц</td>
+<td>VSELP</td>
+<td>3,7</td>
+<td>—</td>
+<td>—</td>
+<td>22 WMOPS</td>
+<td>[1], [29]</td>
+</tr>
+<tr>
+<td>IS-96 QCELP</td>
+<td>—</td>
+<td>8/4/2/0,8 кбит/с (переменный)</td>
+<td>8 кГц</td>
+<td>CELP, VBR</td>
+<td>3,3</td>
+<td>—</td>
+<td>—</td>
+<td>22 Mops</td>
+<td>[1]</td>
+</tr>
+<tr>
+<td>TETRA ACELP</td>
+<td>—</td>
+<td>4,567 кбит/с</td>
+<td>8 кГц</td>
+<td>ACELP</td>
+<td>3,3–3,5</td>
+<td>—</td>
+<td>—</td>
+<td>15 MIPS</td>
+<td>[1]</td>
+</tr>
+<tr>
+<td>APCO P25 IMBE (полноскоростной)</td>
+<td>—</td>
+<td>4,4 кбит/с (7,2 с FEC)</td>
+<td>8 кГц</td>
+<td>MBE (синусоидальный)</td>
+<td>3,4</td>
+<td>MRT R: 0,906 (тихо), 0,372 (шум пилы); аналоговый ЧМ: 0,958 / 0,533</td>
+<td>—</td>
+<td>6,9 MIPS (кодек)</td>
+<td>[1], [9], [10]</td>
+</tr>
+<tr>
+<td>AMBE+2 полускоростной (P25 Phase 2, DMR)</td>
+<td>—</td>
+<td>2,45 кбит/с (3,6 с FEC)</td>
+<td>8 кГц</td>
+<td>MBE</td>
+<td>MOS-LQO ниже, чем у AMR при любом битрейте (числа только на графике)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>[10]</td>
+</tr>
+<tr>
+<td>G.729 CS-ACELP</td>
+<td>1995/96</td>
+<td>8 кбит/с, кадр 10 мс</td>
+<td>8 кГц</td>
+<td>ACELP</td>
+<td>3,92 (Cisco)</td>
+<td>—</td>
+<td>—</td>
+<td><strong>декодер 3,03 WMOPS</strong> (с постфильтром 2,13); дуплекс 22,3 MIPS на TMS320C50</td>
+<td>[6], [7]</td>
+</tr>
+<tr>
+<td>G.729A</td>
+<td>1996</td>
+<td>8 кбит/с</td>
+<td>8 кГц</td>
+<td>ACELP</td>
+<td>ACR 3,76 против 3,65 у G.726-32 (тот же тест, чисто); 3,7 (Cisco)</td>
+<td>—</td>
+<td>—</td>
+<td><strong>декодер 1,63 WMOPS</strong>; дуплекс 12,4 MIPS; &lt;2k RAM, &lt;10k ROM</td>
+<td>[6], [7]</td>
+</tr>
+<tr>
+<td>G.723.1</td>
+<td>1996 н.п.</td>
+<td>6,3 (MP-MLQ) / 5,3 (ACELP) кбит/с</td>
+<td>8 кГц</td>
+<td>MP-MLQ / ACELP</td>
+<td>3,9 / 3,65 (Cisco)</td>
+<td>—</td>
+<td>—</td>
+<td>не менее 2× от G.729A</td>
+<td>[6], [7]</td>
+</tr>
+<tr>
+<td>Codec 2 3200</td>
+<td>2010-е н.п.</td>
+<td>3200 бит/с, 64 бит / 20 мс</td>
+<td>8 кГц</td>
+<td>синусоидальный (гармоники + LSP + V/UV)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>требует FPU для реального времени</td>
+<td>[11], [12], [13]</td>
+</tr>
+<tr>
+<td>Codec 2 1300</td>
+<td>—</td>
+<td>1300 бит/с, 52 бит / 40 мс</td>
+<td>8 кГц</td>
+<td>то же</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>то же</td>
+<td>[11], [12]</td>
+</tr>
+<tr>
+<td>Codec 2 700C</td>
+<td>2017</td>
+<td>700 бит/с, 28 бит / 40 мс</td>
+<td>8 кГц</td>
+<td>то же + VQ амплитуд</td>
+<td>—</td>
+<td>STOI 75,3 %, ESTOI 62,8 % (американский англ.; замер производителя-конкурента)</td>
+<td>—</td>
+<td>то же</td>
+<td>[11], [12], [14]</td>
+</tr>
+<tr>
+<td>Codec 2 450</td>
+<td>2018–2019</td>
+<td>450 бит/с</td>
+<td>8 кГц</td>
+<td>то же, сортированный VQ</td>
+<td>—</td>
+<td>«разборчиво при BER 10⁻¹» (аннотация)</td>
+<td>—</td>
+<td>—</td>
+<td>[15, аннот.]</td>
+</tr>
+<tr>
+<td>VQ-LPC 800 бит/с (Wong, Juang, Gray)</td>
+<td>1982</td>
+<td>800 бит/с</td>
+<td>8 кГц</td>
+<td>LPC + VQ спектра</td>
+<td>—</td>
+<td>«сохраняет бо́льшую часть разборчивости LPC»; DRT 91,5 у какого-то 800 бит/с LPC (3 муж.); падение DRT на 3,9 при 2400→800 (1 муж.)</td>
+<td>—</td>
+<td>—</td>
+<td>[20, аннот.]</td>
+</tr>
+<tr>
+<td>LPC 800 бит/с с постобработкой</td>
+<td>1987</td>
+<td>800 бит/с</td>
+<td>8 кГц</td>
+<td>LPC + VQ</td>
+<td>—</td>
+<td>DRT 89 (3 муж.), 81 (3 жен.)</td>
+<td>—</td>
+<td>—</td>
+<td>[21, аннот.]</td>
+</tr>
+<tr>
+<td>Векторное/матричное квантование LPC</td>
+<td>1982–83</td>
+<td>400 и 200 бит/с</td>
+<td>8 кГц</td>
+<td>LPC + VQ/MQ + треллис</td>
+<td>—</td>
+<td>DRT показал «приемлемо для разборчивой речи» при 200–400 бит/с (чисел в аннотации нет)</td>
+<td>—</td>
+<td>—</td>
+<td>[22, аннот.]</td>
+</tr>
+<tr>
+<td>Сегментный вокодер (Roucos, Wilgus)</td>
+<td>1985</td>
+<td>&lt; 300 бит/с</td>
+<td>8 кГц</td>
+<td>сегменты речи из кодовой книги</td>
+<td>—</td>
+<td>«разборчиво» (без чисел)</td>
+<td>—</td>
+<td>—</td>
+<td>н.п. (только аннотация в выдаче)</td>
+</tr>
+<tr>
+<td>Слоговой вокодер (Nakagawa, Hirata)</td>
+<td>—</td>
+<td>100 бит/с</td>
+<td>—</td>
+<td>распознавание слогов + синтез</td>
+<td>—</td>
+<td>≈60 % фраз (свободный словарь); &gt;70 % при 1600 эталонах</td>
+<td>—</td>
+<td>—</td>
+<td>[23, аннот.]</td>
+</tr>
+<tr>
+<td>TI TMS5220 (Speak &amp; Spell и др.)</td>
+<td>1983</td>
+<td>≤ 2000 бит/с (50 бит / 25 мс); средний ≈1,2 кбит/с — н.п.</td>
+<td>8 кГц, 200 отсч./кадр</td>
+<td>LPC-10, решётчатый фильтр</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>10-звенная решётка: <strong>≈20 умножений 10×14 бит на отсчёт</strong>, интерполяция параметров сдвигами 8 раз за кадр</td>
+<td>[24]</td>
+</tr>
+<tr>
+<td>GI SP0256-AL2</td>
+<td>1981 н.п.</td>
+<td>&lt; 100 бит/с (6-битный адрес аллофона, 10–12 звуков/с)</td>
+<td>—</td>
+<td>59 аллофонов + 5 пауз в ROM (LPC)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>[25]</td>
+</tr>
+<tr>
+<td>SAM (Software Automatic Mouth)</td>
+<td>1982</td>
+<td>текст/фонемы</td>
+<td>—</td>
+<td>программный синтез; на C64 через 4-битный регистр громкости SID</td>
+<td>—</td>
+<td>измерений нет</td>
+<td>—</td>
+<td>—</td>
+<td>[26]</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>2. Заметки по группам</h2>
+<h3>2.1 Волновые кодеры (G.711, G.726, CVSD, ADM, сигма-дельта)</h3>
+<ul>
+<li><strong>G.726.</strong> Скорости 16/24/32/40 кбит/с соответствуют 2/3/4/5 бит на отсчёт [8].</li>
+<li>Публичных MOS для 16 и 24 кбит/с я не нашёл. В рекомендации эти скорости названы режимами для перегрузки каналов DCME [8].</li>
+<li>В тесте ITU для G.729A кодек G.726-32 получил ACR MOS 3,65 при 4,38 у исходника и 3,48–3,71 при разных уровнях входа [6]. Это хорошая «линейка»: 4 бит/отсч. ADPCM при 8 кГц ≈ 3,6–3,7 в чистом тесте.</li>
+<li><strong>CVSD, стандарт (RCC 106 Appendix F, выдержка из MIL-STD-188-113) [16]:</strong></li>
+<li>регистр из 3 последних бит; «run of threes» (три одинаковых бита) увеличивает шаг;</li>
+<li>слоговой фильтр с постоянной времени 5 мс ±1, интегратор восстановления с постоянной 1 мс;</li>
+<li>отношение максимального шага к минимальному 16:1 (амплитуда в начале разряда в 16 раз выше конечной);</li>
+<li>нарастание огибающей до 90 % за ≈11,5 мс, спад до 10 % за ≈7,8 мс.</li>
+<li><strong>CVSD, качество.</strong> CVSD 16 кбит/с (≈16 кГц × 1 бит) по MOS на уровне LPC-10e 2400: 2,93 против 2,78 в тишине [3]. По шумоустойчивости разборчивости он лучший из четырёх стандартных кодеков: «in nearly all harsh conditions, CVSD exhibits the greatest intelligibility» [2]. Сложность на 2–3 порядка ниже: 0,1 MIPS против 8,7 у LPC-10 [2].</li>
+<li><strong>ADM / сигма-дельта.</strong> Опубликованных таблиц «SNR / DRT речи против битрейта» в открытом доступе я не нашёл.</li>
+<li>Классика по этой теме: Jayant 1974 (Proc. IEEE), Jayant &amp; Noll 1984, Jayant 1980 IEEE Trans. Comm. («A Study of the Comparative Performance of Adaptive Delta Modulation Systems»). По аннотации последней: у CFDM (constant-factor DM, Jayant) динамический диапазон заметно шире, чем у CVSD, при почти равном пиковом SQNR; гибрид с компандированием лучше обоих по SQNR и диапазону; CFDM хуже всех при ошибках канала (выдача поиска, полный текст не открыт).</li>
+<li>Распространённое утверждение «SNR линейной ДМ растёт ≈9 дБ на удвоение частоты дискретизации» — <strong>н.п.</strong></li>
+<li><strong>SNR для вокодеров бессмыслен.</strong> Фаза не сохраняется, поэтому для них используют только MOS/DAM/DRT/MRT.</li>
+</ul>
+<h3>2.2 Вокодеры и гибриды 2,4–13 кбит/с</h3>
+<ul>
+<li><strong>Сравнение DoD 1996</strong> (Kohler, ICASSP 97) [2]: MELP 2400, CELP 4800, LPC-10e 2400, CVSD 16 000. По MOS порядок во всех условиях: MELP ≥ CELP ≫ LPC ≈ CVSD.</li>
+<li><strong>Тот же набор кодеков, MOS из NATO STANAG 4591 Phase 2</strong> [3]: в тишине 3,88 / 3,47 (MELPe 1200) / 3,86 (CELP) / 2,78 (LPC-10e) / 2,93 (CVSD).</li>
+<li>Сильный бабл-шум 6 дБ переворачивает порядок: CVSD 2,11, CELP 1,98, MELP 1,74, LPC-10e 1,10.</li>
+<li><strong>Вывод</strong>: волновой кодер деградирует в шуме мягче, чем параметрический.</li>
+<li><strong>Основная потеря разборчивости у всех четырёх кодеков</strong> — признак «graveness» по DRT, прежде всего глухие неплозивные «grave»-согласные (f, th и т. п.) [2].</li>
+<li><strong>MELP.</strong> 54 бит / 22,5 мс при 2400 бит/с; 1200 и 600 бит/с — суперкадры из 3 и 4 кадров [4]. Сложность по MIPS у всех скоростей примерно одинакова, при низких скоростях растёт память кодовых книг [4].</li>
+<li><strong>Сотовые и транкинговые кодеки (ITU-R M.1309, 1997) [1]:</strong> MOS «оценочные, в условиях без ошибок». Таблица там же даёт MIPS/WMOPS кодека целиком: GSM FR — 2,5 MIPS при MOS 3,6–3,8. RPE-LTP — самый дешёвый из гибридов.</li>
+<li><strong>G.729/G.729A</strong> [6]: опубликована раскладка сложности по функциям.</li>
+<li>Декодер G.729A стоит 1,63 WMOPS, из них постфильтр 0,73 и собственно декодер 0,68.</li>
+<li>При 8 кбит/с MOS не хуже G.726-32 (3,76 против 3,65 в одном тесте, ACR, чистая речь).</li>
+<li><strong>MBE (P25, DMR)</strong> [9], [10]:</li>
+<li>P25 IMBE 4,4 кбит/с в тишине: MRT R = 0,906, аналоговая ЧМ — 0,958, несжатая узкополосная речь — 0,972.</li>
+<li>В шуме пилы: 0,372 против 0,533 у ЧМ.</li>
+<li>R — доля правильных ответов MRT с поправкой на угадывание (0 = угадывание, 1 = идеал) [9].</li>
+</ul>
+<h3>2.3 Ниже 2,4 кбит/с</h3>
+<ul>
+<li><strong>1200 бит/с.</strong></li>
+<li>LPC-10 с «frame-fill» (передаётся часть кадров, остальные восстанавливаются) теряет 2,4 пункта DRT: 88,7 против 91,1 в тишине [18, аннот.].</li>
+<li>Другой преобразователь скорости 2400→1200 (NRL): DRT 90,4, на 1,7 ниже 2400 [19, аннот.].</li>
+<li>MELPe 1200: MOS 3,47 [3].</li>
+<li><strong>600–800 бит/с.</strong></li>
+<li>VQ-LPC 800 бит/с теряет около 4 пунктов DRT относительно 2400 [20, аннот.].</li>
+<li>MELPe 600 — около 3,5 пункта относительно MELPe 2400 [5].</li>
+<li>Женские голоса хуже: 81 против 89 DRT у мужских при 800 бит/с [21, аннот.].</li>
+<li><strong>200–450 бит/с.</strong></li>
+<li>Матричное квантование LPC: «разборчиво» по DRT при 200–400 бит/с, без чисел в аннотации [22, аннот.].</li>
+<li>Codec 2 450 бит/с: только качественное утверждение [15, аннот.].</li>
+<li><strong>≈100 бит/с</strong> (распознавание + синтез, фонетические/слоговые вокодеры): ≈60–70 % фраз [23, аннот.]. Кодер здесь — распознаватель речи; голос диктора теряется.</li>
+<li><strong>Codec 2 700C</strong> [11], [14]: 28 бит на 40 мс. Объективная ESTOI 62,8 % — замер конкурента (TWELP); TWELP 480 бит/с у них же 71,4 %. Слушательских тестов (DRT/MRT) для Codec 2 я не нашёл.</li>
+</ul>
+<h3>2.4 Дешёвые синтезаторы речи 1980-х</h3>
+<ul>
+<li><strong>TMS5220</strong> (по эмулятору MAME, сверенному с вскрытым кристаллом) [24]:</li>
+<li>кадр 25 мс (200 отсчётов при 8 кГц);</li>
+<li>поля кадра: энергия 4 бит, флаг повтора 1, основной тон 6, K1–K10 = 5,5,4,4,4,4,4,3,3,3 (39 бит).</li>
+<li><strong>Вывод</strong> (подсчёт по полям): полный вокализованный кадр 50 бит (2000 бит/с); невокализованный (только K1–K4) 29 бит; повтор 11 бит; тишина 4 бита. Отсюда переменный битрейт; средний ≈1,2 кбит/с — н.п.</li>
+<li>Синтез: 10-звенный решётчатый фильтр с умножителем 10×14 бит, возбуждение из ROM «чирпа» (глоттальный импульс) или LFSR-шум [24], [30]. Параметры интерполируются между кадрами 8 раз за кадр сдвигом (<code>INTERP_SHIFT</code>) [24].</li>
+<li><strong>SP0256-AL2</strong> [25]: 59 аллофонов + 5 пауз; при 10–12 звуках в секунду нужно «меньше 100 бит/с» на адреса. Сами аллофоны получены LPC-анализом.</li>
+<li><strong>SAM</strong> [26]: измерений разборчивости нет. На C64 выводил звук через 4-битный регистр громкости SID — та же схема ЦАП, что у нас на AY.</li>
+<li><strong>Votrax SC-01</strong>: опубликованных цифр не нашёл.</li>
+</ul>
+<h3>2.5 Разборчивость против полосы и числа уровней квантования</h3>
+<ul>
+<li><strong>French &amp; Steinberg 1947</strong> [27], таблица III: 20 полос, каждая даёт 0,05 индекса артикуляции (AI); границы полос 250…7000 Гц. Полосы до 1930 Гц дают 0,50 AI, до 2140 Гц — 0,60, до 2600 Гц — 0,65, до 2900 Гц — 0,70, до 3255 Гц — 0,75.</li>
+<li><strong>Вывод</strong> (интерполяция по той же таблице) для fs 4/5/6 кГц, то есть верхней границы ≈2/2,5/3 кГц: AI ≈ 0,52 / 0,63 / 0,71 от полного.</li>
+<li><strong>Слоговая артикуляция (бессмысленные слоги) в той же работе</strong> [27]:</li>
+<li>полная полоса — 98 %;</li>
+<li>ФНЧ 1000 Гц — 27 %;</li>
+<li>точка «половины AI» (ФНЧ ≈ ФВЧ) — около 1900 Гц, при ней слоговая артикуляция 68 %.</li>
+<li><strong>Слова в предложениях</strong> при AI 0,5 по классическим кривым ANSI S3.5/Kryter разбираются заметно лучше (≈90 %+) — н.п. (кривые не открыты).</li>
+<li><strong>Бесконечное ограничение (1 бит, только знак).</strong> Licklider &amp; Pollack 1948 [28]:</li>
+<li>без частотных искажений — 50–90 % в зависимости от тренированности слушателей;</li>
+<li>дифференцирование (+6 дБ/окт) → ограничитель → интегрирование (−6 дБ/окт): 97 % словесной артикуляции;</li>
+<li>те же блоки в обратном порядке: 15 %.</li>
+<li>Значит, решающее значение имеет подъём ВЧ <strong>до</strong> грубого квантования.</li>
+</ul>
+<hr />
+<h2>3. Что переносимо в декодер без умножителя, на таблицах</h2>
+<p>Сначала факт, потом вывод. Числа бюджета взяты из постановки задачи: ≈100–600 тактов Z80 на отсчёт при 4–6 кГц.</p>
+<ol>
+<li><strong>Слоговое компандирование CVSD.</strong></li>
+<li><em>Факт:</em> шаг зависит от последних 3 бит и сглаживается слоговым фильтром с постоянной ≈5 мс, отношение шагов 16:1 [16]. Весь кодек стоит 0,1 MIPS, 1k ROM [2]. По шумоустойчивости разборчивости CVSD 16 кбит/с лучше вокодеров [2].</li>
+<li><em>Вывод:</em> декодер — сдвиговый регистр, табличный шаг и сложение; это укладывается в бюджет. Но 16 кбит/с при 1 бит/отсч. означает fs = 16 кГц. При наших 4–6 кГц и 1 бит/отсч. перегрузка по крутизне будет намного сильнее опубликованных условий. Опубликованных цифр для CVSD ниже 9,6 кбит/с нет. Перенос идеи — адаптация шага по истории бит в многобитном ADPCM/ADM (2–3 бит/отсч.), а не 1-битная ДМ.</li>
+<li><strong>Долговременное предсказание как копирование.</strong></li>
+<li><em>Факт:</em> в RPE-LTP (GSM FR), CELP и ACELP возбуждение берётся как копия прошлого сигнала с задержкой основного тона и усилением. GSM FR при этом самый дешёвый гибрид в таблице [1]: 2,5 MIPS при 13 кбит/с, MOS 3,6–3,8.</li>
+<li><em>Вывод:</em> копирование прошлых отсчётов без умножения — это <code>LDIR</code> или цикл с индексом задержки, ~20–30 тактов на отсчёт (<strong>н.п.</strong>, оценка). Усиление брать из ограниченного набора (1, 1/2, 3/4) сдвигами. Наш повтор периодов — частный случай этого же приёма.</li>
+<li><strong>VQ спектра → сохранённые периоды.</strong></li>
+<li><em>Факт:</em> VQ-LPC сохраняет разборчивость при 800 бит/с с потерей ≈4 DRT [20, аннот.]. Матричное квантование — 200–400 бит/с [22, аннот.]. LPC-синтез требует ≈20 умножений на отсчёт (TMS5220) [24].</li>
+<li><em>Вывод:</em> умножения можно убрать, если хранить в кодовой книге не коэффициенты фильтра, а уже синтезированный период (или пару период + шум) в 4-битных уровнях AY. Декодер тогда воспроизводит таблицу с переменным шагом. Это прямой аналог VQ спектральной огибающей, где «фильтр» вычислен заранее на ПК.</li>
+<li>Ограничение: основной тон и огибающая становятся связанными. Нужна кодовая книга по высоте тона или ресэмплинг периода шагом с фиксированной точкой (сложение 16-битного аккумулятора фазы, без умножения).</li>
+<li><strong>Смешанное возбуждение как переключение на шум.</strong></li>
+<li><em>Факт:</em> MELP смешивает импульсы и шум по полосам. Простейший вариант — LPC-10/TMS5220: бинарный выбор «чирп из ROM» или «LFSR-шум» [24], [30]. Главный источник потерь DRT у всех вокодеров — глухие «grave»-согласные [2].</li>
+<li><em>Вывод:</em> на Z80 — флаг V/UV на кадр (или 2–3 уровня смеси) и таблица шума с табличной огибающей. Для глухих фрикативных стоит тратить биты на уровень и «окраску» шума (несколько заранее отфильтрованных шумовых таблиц): именно там теряется разборчивость.</li>
+<li><strong>Повтор и интерполяция кадров.</strong></li>
+<li><em>Факт:</em> в TMS5220 кадр-повтор стоит 11 бит против 50, параметры интерполируются сдвигами 8 раз за кадр [24]. LPC-10 с заполнением кадров при 1200 бит/с теряет 2,4 DRT [18, аннот.]. MELPe 1200/600 кодирует 3–4 кадра совместно [4].</li>
+<li><em>Вывод:</em> дешёво и даёт кратное сокращение битрейта. Интерполяцию уровней между кадрами делать сдвигами или таблицами, как в TMS5220.</li>
+<li><strong>Переменная частота кадров и тишина.</strong></li>
+<li><em>Факт:</em> в TMS5220 кадр тишины 4 бита, глухой 29 бит [24]. IS-96 QCELP переключает 8/4/2/0,8 кбит/с [1]. BBN в 1978 г. получил переход от фиксированных ≈5700 бит/с к переменным со средним ≈2100 бит/с [аннотация DTIC ADA055019 в выдаче поиска; <strong>н.п.</strong> по полному тексту].</li>
+<li><em>Вывод:</em> кодовая длина кадра по классу (тишина / глухой / звонкий / повтор) — одна из самых выгодных мер.</li>
+<li><strong>Сегментный вокодер.</strong></li>
+<li><em>Факт:</em> сегменты из кодовой книги &lt; 300 бит/с (Roucos &amp; Wilgus 1985, <strong>н.п.</strong>); аллофоны SP0256 &lt; 100 бит/с [25]; слоговой вокодер 100 бит/с даёт ≈60–70 % фраз [23, аннот.].</li>
+<li><em>Вывод:</em> для фиксированного набора фраз кодовая книга из целых последовательностей периодов (дифонов/слогов) даёт наибольшее сжатие. Но разборчивость произвольной речи по опубликованным данным резко падает ниже ≈400 бит/с, а голос диктора теряется.</li>
+<li><strong>Предыскажение вокруг грубого квантователя.</strong></li>
+<li><em>Факт:</em> с дифференцированием до ограничителя 1-битная речь даёт 97 % разборчивости слов, в обратном порядке — 15 % [28].</li>
+<li><em>Вывод:</em> при 4-битном лог-ЦАП стоит квантовать сигнал с подъёмом ВЧ. Обратная коррекция на выходе — однополюсный фильтр <code>y += (x - y) &gt;&gt; k</code>, без умножения. Но после AY её можно делать только цифрово до записи в регистр.</li>
+<li><strong>Полоса.</strong></li>
+<li><em>Вывод</em> из [27]: при fs = 4 кГц доступно ≈половина AI, при 6 кГц — ≈0,7. Переход 4 → 6 кГц стоит +50 % отсчётов, но заметно поднимает разборчивость согласных. Для периодных кодовых книг цена — только длина таблиц, а не битрейт параметров.</li>
+<li><strong>Логарифмический ЦАП и усиление.</strong><ul>
+<li><em>Вывод</em> (опубликованных данных нет): регистр громкости AY однополярный и логарифмический. Масштабирование сигнала относительно середины шкалы <strong>не сводится</strong> к сложению кода, поэтому усиление удобнее делать перевыбором таблицы, заранее рассчитанной для нескольких уровней огибающей.</li>
+</ul>
+</li>
+</ol>
+<p><strong>Не переносимо напрямую</strong> (<em>вывод</em>): поиск по кодовой книге с анализом через синтез (CELP/ACELP) — затратен только кодер, это нормально. Но синтезирующий LPC-фильтр 10-го порядка в декодере стоит ≈20 умножений на отсчёт [24]: не меньше нескольких тысяч тактов Z80 (<strong>н.п.</strong>, оценка). Постфильтры G.729 и синусоидальный синтез MBE/Codec 2 (Codec 2 требует FPU [13]) тоже не годятся. Справочно: декодер G.729A стоит 1,63 WMOPS [6], что на 2 порядка больше, чем Z80 даёт на 5 кГц.</p>
+<hr />
+<h2>4. Чего найти не удалось</h2>
+<ul>
+<li>MOS/DRT для G.726 на 16 и 24 кбит/с.</li>
+<li>Числовые SNR CVSD 16/32 кбит/с: в стандарте они только на графиках F-6/F-7 [16].</li>
+<li>Таблицы SNR против битрейта для ADM и сигма-дельты из Jayant/Noll.</li>
+<li>DRT по каждому кодеку из Kohler 1997 [2]: график без подписей значений по кодекам, известен только диапазон 85,4–92,3 в мягких условиях. Исключение — LPC в шумах, где числа даны текстом.</li>
+<li>Точный DRT MELPe 600: есть только «в пределах 3,5 пункта» [5].</li>
+<li>Слушательские тесты Codec 2.</li>
+<li>Средний битрейт TMS5220 (≈1,2 кбит/с — н.п.).</li>
+<li>Числа для Votrax и SAM.</li>
+<li>Inmarsat AMBE/IMBE (≈4,15 кбит/с у Inmarsat-M — н.п.).</li>
+<li>DRT для MRT AMBE против CVSD 16 кбит/с (92,6 и 90,4 % — встретилось в выдаче поиска без надёжной привязки к документу, <strong>н.п.</strong>).</li>
+</ul>
+<hr />
+<h2>Источники</h2>
+<ol>
+<li>ITU-R Rec. M.1309 (1997), «Digitally coded speech in the land mobile service», Annex 1 (таблица кодеков: битрейт, MOS, MIPS). https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1309-0-199710-W!!PDF-F.pdf</li>
+<li>M. A. Kohler, «A Comparison of the New 2400 bps MELP Federal Standard with Other Standard Coders», ICASSP 1997 (DAM/MOS/DRT, табл. 1 MIPS/RAM/ROM). https://www2.spsc.tugraz.at/people/franklyn/ICASSP97/pdf/author/ic971587.pdf</li>
+<li>Compandent, таблица MOS NATO STANAG-4591 Phase 2 (MELPe 2400/1200, CVSD, CELP, LPC10e). https://www.compandent.com/?p=591</li>
+<li>Wikipedia, «Mixed-excitation linear prediction» (кадры 54/81/54 бит; 22,5/67,5/90 мс; 600 бит/с добавлен в 2005 г.). https://en.wikipedia.org/wiki/Mixed-excitation_linear_prediction</li>
+<li>US 8589151 B2 (Harris), транскодирование MELP 2400/600 (DRT 600 «в пределах 3,5 пункта»). https://patents.google.com/patent/US8589151B2/en</li>
+<li>R. Salami et al., «Description of ITU-T Rec. G.729 Annex A», ICASSP 1997 (табл. 2–4: MOS, WMOPS по функциям). https://www2.spsc.tugraz.at/people/franklyn/ICASSP97/pdf/author/ic970775.pdf</li>
+<li>Cisco, «Understanding Codecs: Complexity, Hardware Support, MOS, and Negotiation». https://www.cisco.com/c/en/us/support/docs/voice/h323/14069-codec-complexity.html</li>
+<li>Wikipedia, «G.726». https://en.wikipedia.org/wiki/G.726</li>
+<li>NTIA TR-15-520 (2015), «Speech Codec Intelligibility Testing in Support of Mission-Critical Voice Applications for LTE», табл. 4, 6 (MRT). https://its.ntia.gov/publications/download/TR-15-520.pdf</li>
+<li>DHS-TR-PSC-13-01 (2013), «Objective Speech Quality Estimates for P25/VoLTE Interconnections» (MBE 2450/4400 бит/с, PESQ). https://its.ntia.gov/publications/download/DHS-TR-PSC-13-01.pdf</li>
+<li>Codec 2, исходный код <code>codec2.c</code> (<code>codec2_bits_per_frame</code>, <code>codec2_samples_per_frame</code>). https://raw.githubusercontent.com/drowe67/codec2/main/src/codec2.c</li>
+<li>Wikipedia, «Codec 2». https://en.wikipedia.org/wiki/Codec_2</li>
+<li>Codec 2, README (требуется FPU). https://github.com/drowe67/codec2</li>
+<li>DSPINI, «Codec2 vs TWELP 700» (STOI/ESTOI; производитель конкурирующего кодека). https://dspini.com/twelp/codec2-vs-twelp-700</li>
+<li>Erhardt et al., 2019, Codec 2 450 бит/с (аннотация). https://tore.tuhh.de/signposting/describedby/af385c07-f022-45b0-83b3-2128dd4cb1e6</li>
+<li>RCC Document 106-07, Appendix F «Continuously Variable Slope Delta Modulation» (выдержка из MIL-STD-188-113). https://www.trmc.osd.mil/wiki/download/attachments/113019518/appendixF.pdf?api=v2</li>
+<li>Wikipedia, «Continuously variable slope delta modulation». https://en.wikipedia.org/wiki/Continuously_variable_slope_delta_modulation</li>
+<li>D. B. Paul, «The Lincoln Low-Rate Vocoder: A 1200/2400 bps LPC-10 Voice Terminal», MIT LL TR-676, 1984 (по выдержке поиска; DTIC 403). https://apps.dtic.mil/sti/pdfs/ADA141291.pdf</li>
+<li>NRL, преобразователь скорости 2400→1200 бит/с, DRT 90,4 (по выдержке поиска). https://apps.dtic.mil/sti/pdfs/ADA244340.pdf</li>
+<li>Wong, Juang, Gray, «An 800 bit/s vector quantization LPC vocoder», IEEE Trans. ASSP 30(5), 1982 (аннотация); DRT 91,5 при 800 бит/с: https://apps.dtic.mil/sti/pdfs/ADA270900.pdf ; падение 3,9 DRT: https://apps.dtic.mil/sti/pdfs/ADA129825.pdf ; аннотация статьи: https://scilit.net/publications/d3f52fa623673fc65a0cd638d4d90e56</li>
+<li>ICASSP 1987, LPC 800 бит/с с постобработкой (DRT 89/81). https://isip.piconepress.com/publications/conference_proceedings/1987/ieee_icassp/coding/paper_v00.pdf</li>
+<li>«Vector/matrix quantization for narrow-bandwidth digital speech compression», 1982 (200–400 бит/с, DRT). https://apps.dtic.mil/sti/tr/pdf/ADA122519.pdf ; https://ui.adsabs.harvard.edu/abs/1982sti..reptQ....W/abstract</li>
+<li>Nakagawa, Hirata, слоговой вокодер 100 бит/с (Kyoto Univ. repository, аннотация). https://repository.kulib.kyoto-u.ac.jp/dspace/handle/2433/52492</li>
+<li>MAME, <code>tms5220.cpp</code> и <code>tms5110r.hxx</code> (формат кадра, умножитель решётки, интерполяция). https://raw.githubusercontent.com/mamedev/mame/master/src/devices/sound/tms5220.cpp ; https://raw.githubusercontent.com/mamedev/mame/master/src/devices/sound/tms5110r.hxx</li>
+<li>Radio Shack / GI, SP0256-AL2 datasheet. https://people.ece.cornell.edu/land/courses/ece4760/Speech/SPO256-AL2.pdf</li>
+<li>Wikipedia, «Software Automatic Mouth». https://en.wikipedia.org/wiki/Software_Automatic_Mouth</li>
+<li>N. R. French, J. C. Steinberg, «Factors Governing the Intelligibility of Speech Sounds», JASA 19, 1947 (табл. III, рис. 12). https://jontalle.web.engr.illinois.edu/uploads/537.F18/Papers/FrenchSteinberg47.pdf</li>
+<li>J. C. R. Licklider, I. Pollack, «Effects of Differentiation, Integration, and Infinite Peak Clipping upon the Intelligibility of Speech», JASA 20(1):42, 1948 (текст аннотации): https://www.mail-archive.com/kragen-discuss@canonical.org/msg00515.html ; аннотация (50–90 %): https://scilit.com/publications/ce7405bef9d9572218757c2983bfd8b7</li>
+<li>Wikipedia, «Vector sum excited linear prediction» (GSM HR 112 бит/20 мс; IS-54 159 бит/20 мс). https://en.wikipedia.org/wiki/Vector_sum_excited_linear_prediction</li>
+<li>Wikipedia, «Texas Instruments LPC Speech Chips». https://en.wikipedia.org/wiki/Texas_Instruments_LPC_Speech_Chips</li>
+</ol>
+</main>
+</body>
+</html>

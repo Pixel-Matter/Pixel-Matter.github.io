@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the fragment choice; one table per sample rate; docs as a text column */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: 860px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html" aria-current="page">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<main class="text">
+<h1>Метрики</h1>
+<p>Две объективные меры качества: STOI для разборчивости речи и A-взвешенный SNR
+для точности формы сигнала. Код — <code>sndcompr/metrics.py</code>. Обе считаются по
+каждому тестовому клипу, в таблицах стоит среднее. Для музыки считается только
+A-SNR. Кроме качества в таблицах есть степень сжатия и нагрузка декодера.</p>
+<h2>STOI</h2>
+<p>STOI (short-time objective intelligibility; Taal, Hendriks, Heusdens, Jensen,
+2011) сравнивает обработанную речь с чистой и выдаёт число, которое монотонно
+связано с долей правильно распознанных слов. Мера сравнительная: ей нужен
+исходник, выровненный по времени с результатом.</p>
+<h3>Как она считается</h3>
+<ol>
+<li>Оба сигнала приводятся к 10 кГц.</li>
+<li>Кадры, в которых чистый сигнал тише самого громкого кадра более чем на 40 дБ,
+   выбрасываются из обоих сигналов. Паузы на оценку не влияют.</li>
+<li>Спектр кадрами по 25.6 мс (256 отсчётов, окно Ханна, шаг 12.8 мс, БПФ 512).</li>
+<li>Бины спектра объединяются в 15 третьоктавных полос с центрами от 150 Гц до
+   3.8 кГц (верхняя граница последней — 4.3 кГц). В каждой полосе получается
+   временная огибающая: одно значение на кадр.</li>
+<li>Огибающие режутся на отрезки по 30 кадров (384 мс) с шагом в один кадр.
+   На каждом отрезке огибающая обработанного сигнала приводится к энергии чистой
+   и ограничивается сверху так, чтобы отношение сигнал/искажение в кадре не
+   опускалось ниже −15 дБ. Один сильно испорченный кадр поэтому не обнуляет
+   отрезок.</li>
+<li>Для каждой полосы и отрезка считается коэффициент корреляции между чистой и
+   обработанной огибающей. STOI — среднее по всем полосам и отрезкам.</li>
+</ol>
+<p>Из этого следует, что STOI не зависит от громкости и от постоянной составляющей,
+не чувствителен к сдвигу на несколько отсчётов (кадр 25.6 мс), не различает
+детали быстрее 12.8 мс и не смотрит выше 4.3 кГц.</p>
+<h3>Как она считается здесь</h3>
+<p><code>metrics.Listener</code>:</p>
+<ul>
+<li>эталон — исходная запись 16 кГц (не подготовленный сигнал);</li>
+<li>результат — коды громкости, проигранные эмулятором AY (<code>pyayay</code>, 44.1 кГц,
+  постоянная составляющая убрана), приведённые к 16 кГц;</li>
+<li><code>pystoi.stoi(..., extended=False)</code> — классический STOI, не ESTOI.</li>
+</ul>
+<p>В оценку попадает вся цепочка: подготовка wav2ays, понижение частоты,
+отображение <code>antidc</code>, квантование в 16 уровней, кодек и ступенчатый выход ЦАП.</p>
+<h3>Опорные значения</h3>
+<p><code>tools/stoi_anchors.py</code> меряет ту же цепочку без кодека, по стадиям.
+Среднее по четырём голосам:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>стадия</th>
+<th style="text-align: right;">15557 Гц</th>
+<th style="text-align: right;">5186 Гц</th>
+<th style="text-align: right;">3889 Гц</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>исходник, ограниченный по полосе</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.935</td>
+<td style="text-align: right;">0.874</td>
+</tr>
+<tr>
+<td>+ подготовка wav2ays и ступенчатый выход</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.865</td>
+</tr>
+<tr>
+<td>+ отображение <code>antidc</code></td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.855</td>
+</tr>
+<tr>
+<td>+ 16 уровней AY, ближайший уровень</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.798</td>
+</tr>
+<tr>
+<td>то же через эмулятор AY</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.835</td>
+<td style="text-align: right;">0.798</td>
+</tr>
+</tbody>
+</table></div>
+<p>Что из этого видно:</p>
+<ul>
+<li>Потолок на 5186 Гц — 0.935, на 3889 Гц — 0.874, ещё до квантования. Полоса
+  сигнала 2.6 и 1.9 кГц, а STOI смотрит до 4.3 кГц: на 5186 Гц две верхние
+  полосы из 15 лежат выше половины частоты дискретизации целиком и одна
+  частично, на 3889 Гц — три целиком и одна частично. В этих полосах на выходе
+  только зеркальные копии спектра от ступенчатого ЦАП.</li>
+<li>16 логарифмических уровней стоят 0.06–0.08. Это самая большая потеря до кодека.</li>
+<li><code>antidc</code> стоит меньше 0.01, эмулятор AY против идеальной ступеньки — меньше 0.005.</li>
+<li>Разброс между голосами при одном кодеке — до 0.12 (на 3889 Гц PCM: 0.846 у
+  en_m, 0.728 у ru_m). Различия между кодеками на одном потоке — 0.01–0.03.
+  Сравнивать можно только средние по одному и тому же набору клипов.</li>
+</ul>
+<p>Шкала для таблицы результатов на 5186 Гц: 0.935 — предел частоты, 0.835 — 4-битный
+PCM, 0.72–0.77 — кодеки на 650–730 Б/с, 0.67–0.71 — кодек по периодам тона на
+80–150 Б/с.</p>
+<h3>Чего STOI не показывает</h3>
+<ul>
+<li>Перевод в проценты слов зависит от материала и слушателей. Авторы заявляют
+  монотонную связь, а не абсолютную шкалу; кривые перевода подбирают под
+  конкретный тест. Для нашего сигнала такой кривой нет, поэтому числа годятся
+  для сравнения кодеков между собой, а порог разборчивости определяется на слух.</li>
+<li>Мера проверялась на зашумлённой речи и на речи после шумоподавления. Замена
+  периода формой из книги и замена согласных шумом между двумя уровнями в эту
+  проверку не входили.</li>
+<li>Ошибки основного тона (скачок на октаву, дрожание периода) хорошо слышны, а
+  огибающие третьоктавных полос на кадре 25.6 мс должны менять слабо. Это моё
+  предположение, отдельно не измерено. Если оно верно, STOI завышает кодек по
+  периодам тона относительно кадровых кодеков.</li>
+<li>Естественность и узнаваемость голоса не оцениваются. Хрип, металлический
+  призвук, щелчки короче кадра проходят почти без штрафа.</li>
+<li>Нужна синхронность с исходником. Кадровые кодеки синхронны по отсчётам. Кодек
+  по периодам тона играет целое число одинаковых периодов, остаток длины
+  переносится в следующую запись (<code>carry</code>), расхождение не превышает нескольких
+  отсчётов.</li>
+</ul>
+<p>PESQ пробовался и убран: в широкополосном режиме все варианты получали около
+1.1 при минимуме шкалы 1.0, различий между кодеками не было.</p>
+<h2>A-взвешенный SNR</h2>
+<p><code>metrics.a_weighted_snr_db(target, levels)</code>:</p>
+<ul>
+<li>сигнал — подготовленная цель ЦАП <code>target.y</code> минус её среднее;</li>
+<li>ошибка — <code>LEVELS[levels] − target.y</code>, по отсчётам на частоте воспроизведения;</li>
+<li>оба проходят фильтр A-взвешивания, рассчитанный на эту частоту;</li>
+<li>результат — отношение мощностей в дБ.</li>
+</ul>
+<p>Ошибка считается относительно цели ЦАП, а не относительно речи: подъём огибающей
+в <code>antidc</code> входит в цель намеренно и ошибкой кодека не является. A-взвешивание
+ослабляет низкие частоты (−3.2 дБ на 500 Гц, −8.6 дБ на 250 Гц, −19 дБ на 100 Гц), поэтому медленные
+ошибки смещения весят мало.</p>
+<p>Мера применима только к кодекам, выход которых совпадает с целью по отсчётам:
+PCM, автоматы, CVSD, сигма-дельта, VQ, VQ + копия. У кодека по периодам тона
+выход смещён относительно цели на доли периода, разность сигналов там ничего не
+значит, в таблице стоит n/a.</p>
+<p>A-SNR и STOI расходятся в двух местах. Сигма-дельта: A-SNR −3 дБ при STOI 0.706 —
+шум велик, но огибающие полос сохранены. Дизеринг wav2ays: A-SNR падает с 11.0 до
+7.4 дБ, STOI — с 0.835 до 0.817.</p>
+<h2>Степень сжатия</h2>
+<ul>
+<li>«поток, Б/с» — биты потока, делённые на длительность клипа. Таблицы не входят.</li>
+<li>«таблицы, Б» — кодовые книги и таблицы переходов при упаковке по 4 бита на код
+  громкости (таблицы автоматов — по байту на состояние). Общие для всех клипов,
+  платятся один раз.</li>
+<li>«сжатие» — отношение потока PCM 4 бита на той же частоте дискретизации к
+  потоку кодека, то есть 4 / (бит на отсчёт). У PCM 4 бита сжатие ×1. Так
+  оценивается сам кодек.</li>
+</ul>
+<p>Понижение частоты дискретизации — тоже сжатие, но относительно оригинала, и в
+эту колонку не входит. К формату AYMax (4 бита × 15556 Гц = 7778 Б/с) оно даёт
+ещё ×3 на 5186 Гц и ×4 на 3889 Гц; цена в качестве видна в таблице опорных
+значений STOI выше.</p>
+<h2>Нагрузка декодера: такты и MIPS</h2>
+<ul>
+<li>«T/отсчёт» — оценка числа тактов Z80, которое декодер тратит на один отсчёт:
+  нижняя и верхняя граница по набору операций (чтение потока, обращение к
+  таблице, запись в порт). Кода Z80 нет, оценки не проверены.</li>
+<li>«MIPS» — та же нагрузка в миллионах команд в секунду:
+  <code>T/отсчёт × частота дискретизации / 7 / 10⁶</code>. 7 T — принятая средняя длина
+  команды Z80 в таких циклах (регистровые команды 4 T, обращения к памяти 7 T,
+  <code>OUT (C),r</code> 12 T, переходы 10–12 T). Весь процессор Spectrum 128 при той же
+  мерке — 3546900 / 7 ≈ 0.51 MIPS.</li>
+</ul>
+<p>Доля процессора — <code>T/отсчёт × частота / 3546900</code>. На 5186 Гц 70 T на отсчёт —
+это 0.052 MIPS и 10 % процессора; CVSD со 145 T — 0.107 MIPS и 21 %.</p>
+<p>MIPS зависит от частоты дискретизации, T/отсчёт — нет. В AYMax звуковой квант
+длится 228 T, из них 86 T занимает голова ядра; при одном отсчёте на 3–4 кванта
+декодер до 86 T помещается в одну голову.</p>
+<p>Нижняя граница для сжатия без потерь (<code>tools/lossless_bound.py</code>), бит на отсчёт:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>поток</th>
+<th style="text-align: right;">H0</th>
+<th style="text-align: right;">H(дельта)</th>
+<th style="text-align: right;">порядок 1</th>
+<th style="text-align: right;">порядок 2</th>
+<th style="text-align: right;">LZMA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5186 Гц, ближайший уровень</td>
+<td style="text-align: right;">3.61</td>
+<td style="text-align: right;">2.01</td>
+<td style="text-align: right;">1.81</td>
+<td style="text-align: right;">1.56</td>
+<td style="text-align: right;">1.84</td>
+</tr>
+<tr>
+<td>5186 Гц, дизеринг wav2ays</td>
+<td style="text-align: right;">3.63</td>
+<td style="text-align: right;">2.32</td>
+<td style="text-align: right;">2.08</td>
+<td style="text-align: right;">1.90</td>
+<td style="text-align: right;">2.20</td>
+</tr>
+<tr>
+<td>3889 Гц, ближайший уровень</td>
+<td style="text-align: right;">3.58</td>
+<td style="text-align: right;">2.23</td>
+<td style="text-align: right;">1.97</td>
+<td style="text-align: right;">1.66</td>
+<td style="text-align: right;">1.99</td>
+</tr>
+<tr>
+<td>3889 Гц, дизеринг wav2ays</td>
+<td style="text-align: right;">3.61</td>
+<td style="text-align: right;">2.49</td>
+<td style="text-align: right;">2.20</td>
+<td style="text-align: right;">1.97</td>
+<td style="text-align: right;">2.33</td>
+</tr>
+<tr>
+<td>15557 Гц, ближайший уровень</td>
+<td style="text-align: right;">3.66</td>
+<td style="text-align: right;">1.52</td>
+<td style="text-align: right;">1.40</td>
+<td style="text-align: right;">1.26</td>
+<td style="text-align: right;">1.38</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

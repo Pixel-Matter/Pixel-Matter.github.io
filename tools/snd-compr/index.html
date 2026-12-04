@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the fragment choice; one table per sample rate; docs as a text column */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: 860px; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html" aria-current="page">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<main>
+<h1>Сжатие звука для 4-битного ЦАП AY</h1>
+<p>Сравнение кодеков для звука, который ZX Spectrum 128 проигрывает через регистр громкости AY-3-8910 как через 4-битный логарифмический ЦАП. Все записи на странице получены эмуляцией AY. Сжатие считается к PCM 4 бита на той же частоте дискретизации. T/отсчёт и MIPS — оценка нагрузки декодера на Z80. Название кодека ведёт к его описанию; меры описаны в разделе <a href="metrics.html">«Метрики»</a>, выводы — в <a href="report.html">отчёте</a>.</p>
+<div class="bar"><span>Фрагмент</span><div class="choice"><label><input type="radio" name="clip" value="ru_m">речь: русский, мужской</label><label><input type="radio" name="clip" value="en_f">речь: английский, женский</label><label><input type="radio" name="clip" value="piano_1">фортепиано соло</label><label><input type="radio" name="clip" value="band_1">рок-группа с вокалом</label></div></div>
+<section class="fragment" data-clip="ru_m" hidden>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/ru_m_source.mp3"></audio></div>
+<p class="muted">И. С. Тургенев, «Вешние воды», запись LibriVox, общественное достояние. Оценки в таблице — среднее по четырём голосам; таблицы кодеков обучены на шести голосах (94 с).</p>
+<h2>Частота 5186 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th class="num">STOI</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">11.0</td><td class="num">0.835</td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">7.4</td><td class="num">0.817</td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">1296</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">9.4</td><td class="num">0.817</td><td><audio controls preload="none" src="audio/ru_m_5186_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">3.1</td><td class="num">0.728</td><td><audio controls preload="none" src="audio/ru_m_5186_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">1.5</td><td class="num">0.732</td><td><audio controls preload="none" src="audio/ru_m_5186_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.096–0.119</td><td class="num">1.6</td><td class="num">0.723</td><td><audio controls preload="none" src="audio/ru_m_5186_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.030–0.037</td><td class="num">−3.2</td><td class="num">0.706</td><td><audio controls preload="none" src="audio/ru_m_5186_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">4.8</td><td class="num">0.745</td><td><audio controls preload="none" src="audio/ru_m_5186_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">6.7</td><td class="num">0.772</td><td><audio controls preload="none" src="audio/ru_m_5186_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">324</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">2.9</td><td class="num">0.692</td><td><audio controls preload="none" src="audio/ru_m_5186_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">365</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">4.5</td><td class="num">0.722</td><td><audio controls preload="none" src="audio/ru_m_5186_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">163</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">2.0</td><td class="num">0.645</td><td><audio controls preload="none" src="audio/ru_m_5186_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">183</td><td class="num ratio">×14.2</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">3.2</td><td class="num">0.669</td><td><audio controls preload="none" src="audio/ru_m_5186_vq32-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.003</a></td><td class="num">149</td><td class="num ratio">×17.4</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.712</td><td><audio controls preload="none" src="audio/ru_m_5186_pitch256-0.003.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.03</a></td><td class="num">92</td><td class="num ratio">×28.3</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.690</td><td><audio controls preload="none" src="audio/ru_m_5186_pitch256-0.03.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.1</a></td><td class="num">80</td><td class="num ratio">×32.2</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.668</td><td><audio controls preload="none" src="audio/ru_m_5186_pitch256-0.1.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 64, λ = 0.03</a></td><td class="num">90</td><td class="num ratio">×28.8</td><td class="num">1536</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.666</td><td><audio controls preload="none" src="audio/ru_m_5186_pitch64-0.03.mp3"></audio></td></tr>
+</table></div>
+<h2>Частота 3889 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th class="num">STOI</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">11.4</td><td class="num">0.798</td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">7.5</td><td class="num">0.785</td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">972</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">8.5</td><td class="num">0.776</td><td><audio controls preload="none" src="audio/ru_m_3889_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">2.8</td><td class="num">0.713</td><td><audio controls preload="none" src="audio/ru_m_3889_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">1.2</td><td class="num">0.701</td><td><audio controls preload="none" src="audio/ru_m_3889_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.072–0.089</td><td class="num">1.0</td><td class="num">0.685</td><td><audio controls preload="none" src="audio/ru_m_3889_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.022–0.028</td><td class="num">−3.0</td><td class="num">0.685</td><td><audio controls preload="none" src="audio/ru_m_3889_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">4.3</td><td class="num">0.716</td><td><audio controls preload="none" src="audio/ru_m_3889_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">6.1</td><td class="num">0.742</td><td><audio controls preload="none" src="audio/ru_m_3889_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">243</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">2.6</td><td class="num">0.664</td><td><audio controls preload="none" src="audio/ru_m_3889_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">274</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">4.0</td><td class="num">0.690</td><td><audio controls preload="none" src="audio/ru_m_3889_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">122</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">2.0</td><td class="num">0.626</td><td><audio controls preload="none" src="audio/ru_m_3889_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">138</td><td class="num ratio">×14.1</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">2.9</td><td class="num">0.650</td><td><audio controls preload="none" src="audio/ru_m_3889_vq32-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.003</a></td><td class="num">139</td><td class="num ratio">×14.0</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.688</td><td><audio controls preload="none" src="audio/ru_m_3889_pitch256-0.003.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.03</a></td><td class="num">83</td><td class="num ratio">×23.5</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.667</td><td><audio controls preload="none" src="audio/ru_m_3889_pitch256-0.03.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.1</a></td><td class="num">73</td><td class="num ratio">×26.5</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.648</td><td><audio controls preload="none" src="audio/ru_m_3889_pitch256-0.1.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 64, λ = 0.03</a></td><td class="num">82</td><td class="num ratio">×23.6</td><td class="num">1152</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.653</td><td><audio controls preload="none" src="audio/ru_m_3889_pitch64-0.03.mp3"></audio></td></tr>
+</table></div>
+</section>
+<section class="fragment" data-clip="en_f" hidden>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/en_f_source.mp3"></audio></div>
+<p class="muted">CMU Arctic, диктор slt, свободная лицензия. Оценки в таблице — среднее по четырём голосам; таблицы кодеков обучены на шести голосах (94 с).</p>
+<h2>Частота 5186 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th class="num">STOI</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">11.0</td><td class="num">0.835</td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">7.4</td><td class="num">0.817</td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">1296</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">9.4</td><td class="num">0.817</td><td><audio controls preload="none" src="audio/en_f_5186_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">3.1</td><td class="num">0.728</td><td><audio controls preload="none" src="audio/en_f_5186_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">1.5</td><td class="num">0.732</td><td><audio controls preload="none" src="audio/en_f_5186_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.096–0.119</td><td class="num">1.6</td><td class="num">0.723</td><td><audio controls preload="none" src="audio/en_f_5186_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.030–0.037</td><td class="num">−3.2</td><td class="num">0.706</td><td><audio controls preload="none" src="audio/en_f_5186_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">4.8</td><td class="num">0.745</td><td><audio controls preload="none" src="audio/en_f_5186_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">6.7</td><td class="num">0.772</td><td><audio controls preload="none" src="audio/en_f_5186_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">324</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">2.9</td><td class="num">0.692</td><td><audio controls preload="none" src="audio/en_f_5186_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">365</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">4.5</td><td class="num">0.722</td><td><audio controls preload="none" src="audio/en_f_5186_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">163</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">2.0</td><td class="num">0.645</td><td><audio controls preload="none" src="audio/en_f_5186_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">183</td><td class="num ratio">×14.2</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">3.2</td><td class="num">0.669</td><td><audio controls preload="none" src="audio/en_f_5186_vq32-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.003</a></td><td class="num">149</td><td class="num ratio">×17.4</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.712</td><td><audio controls preload="none" src="audio/en_f_5186_pitch256-0.003.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.03</a></td><td class="num">92</td><td class="num ratio">×28.3</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.690</td><td><audio controls preload="none" src="audio/en_f_5186_pitch256-0.03.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.1</a></td><td class="num">80</td><td class="num ratio">×32.2</td><td class="num">6144</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.668</td><td><audio controls preload="none" src="audio/en_f_5186_pitch256-0.1.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 64, λ = 0.03</a></td><td class="num">90</td><td class="num ratio">×28.8</td><td class="num">1536</td><td class="num">50–70</td><td class="num">0.037–0.052</td><td class="num">—</td><td class="num">0.666</td><td><audio controls preload="none" src="audio/en_f_5186_pitch64-0.03.mp3"></audio></td></tr>
+</table></div>
+<h2>Частота 3889 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th class="num">STOI</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">11.4</td><td class="num">0.798</td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">7.5</td><td class="num">0.785</td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">972</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">8.5</td><td class="num">0.776</td><td><audio controls preload="none" src="audio/en_f_3889_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">2.8</td><td class="num">0.713</td><td><audio controls preload="none" src="audio/en_f_3889_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">1.2</td><td class="num">0.701</td><td><audio controls preload="none" src="audio/en_f_3889_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.072–0.089</td><td class="num">1.0</td><td class="num">0.685</td><td><audio controls preload="none" src="audio/en_f_3889_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.022–0.028</td><td class="num">−3.0</td><td class="num">0.685</td><td><audio controls preload="none" src="audio/en_f_3889_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">4.3</td><td class="num">0.716</td><td><audio controls preload="none" src="audio/en_f_3889_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">6.1</td><td class="num">0.742</td><td><audio controls preload="none" src="audio/en_f_3889_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">243</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">2.6</td><td class="num">0.664</td><td><audio controls preload="none" src="audio/en_f_3889_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">274</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">4.0</td><td class="num">0.690</td><td><audio controls preload="none" src="audio/en_f_3889_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">122</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">2.0</td><td class="num">0.626</td><td><audio controls preload="none" src="audio/en_f_3889_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">138</td><td class="num ratio">×14.1</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">2.9</td><td class="num">0.650</td><td><audio controls preload="none" src="audio/en_f_3889_vq32-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.003</a></td><td class="num">139</td><td class="num ratio">×14.0</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.688</td><td><audio controls preload="none" src="audio/en_f_3889_pitch256-0.003.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.03</a></td><td class="num">83</td><td class="num ratio">×23.5</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.667</td><td><audio controls preload="none" src="audio/en_f_3889_pitch256-0.03.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 256, λ = 0.1</a></td><td class="num">73</td><td class="num ratio">×26.5</td><td class="num">4608</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.648</td><td><audio controls preload="none" src="audio/en_f_3889_pitch256-0.1.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pitch">по периодам тона, книга 64, λ = 0.03</a></td><td class="num">82</td><td class="num ratio">×23.6</td><td class="num">1152</td><td class="num">50–70</td><td class="num">0.028–0.039</td><td class="num">—</td><td class="num">0.653</td><td><audio controls preload="none" src="audio/en_f_3889_pitch64-0.03.mp3"></audio></td></tr>
+</table></div>
+</section>
+<section class="fragment" data-clip="piano_1" hidden>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/piano_1_source.mp3"></audio></div>
+<p class="muted">Ф. Шопен, ноктюрн Op. 9 № 2, запись Musopen, CC0. Оценки в таблице — среднее по шести клипам этой записи (90 с); таблицы кодеков обучены на них же. STOI для музыки не считается, кодек по периодам тона к музыке неприменим.</p>
+<h2>Частота 5186 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">12.0</td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">8.6</td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">1296</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">11.3</td><td><audio controls preload="none" src="audio/piano_1_5186_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">5.4</td><td><audio controls preload="none" src="audio/piano_1_5186_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">2.6</td><td><audio controls preload="none" src="audio/piano_1_5186_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.096–0.119</td><td class="num">2.7</td><td><audio controls preload="none" src="audio/piano_1_5186_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.030–0.037</td><td class="num">−1.1</td><td><audio controls preload="none" src="audio/piano_1_5186_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">6.6</td><td><audio controls preload="none" src="audio/piano_1_5186_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">8.5</td><td><audio controls preload="none" src="audio/piano_1_5186_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">325</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">4.8</td><td><audio controls preload="none" src="audio/piano_1_5186_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">365</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">6.5</td><td><audio controls preload="none" src="audio/piano_1_5186_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">163</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">4.1</td><td><audio controls preload="none" src="audio/piano_1_5186_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">183</td><td class="num ratio">×14.2</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">5.5</td><td><audio controls preload="none" src="audio/piano_1_5186_vq32-copy.mp3"></audio></td></tr>
+</table></div>
+<h2>Частота 3889 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">12.5</td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">8.8</td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">972</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">10.4</td><td><audio controls preload="none" src="audio/piano_1_3889_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">4.0</td><td><audio controls preload="none" src="audio/piano_1_3889_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">2.6</td><td><audio controls preload="none" src="audio/piano_1_3889_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.072–0.089</td><td class="num">1.8</td><td><audio controls preload="none" src="audio/piano_1_3889_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.022–0.028</td><td class="num">−0.7</td><td><audio controls preload="none" src="audio/piano_1_3889_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">6.0</td><td><audio controls preload="none" src="audio/piano_1_3889_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">7.8</td><td><audio controls preload="none" src="audio/piano_1_3889_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">244</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">4.7</td><td><audio controls preload="none" src="audio/piano_1_3889_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">274</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">6.2</td><td><audio controls preload="none" src="audio/piano_1_3889_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">122</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">4.1</td><td><audio controls preload="none" src="audio/piano_1_3889_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">138</td><td class="num ratio">×14.1</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">5.3</td><td><audio controls preload="none" src="audio/piano_1_3889_vq32-copy.mp3"></audio></td></tr>
+</table></div>
+</section>
+<section class="fragment" data-clip="band_1" hidden>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/band_1_source.mp3"></audio></div>
+<p class="muted">Josh Woodward, «I Will Not Let You Let Me Down» (альбом The Wake), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://www.joshwoodward.com/">joshwoodward.com</a>. Фрагмент сведён в моно и перекодирован. Оценки в таблице — среднее по шести клипам этой записи (90 с); таблицы кодеков обучены на них же. STOI для музыки не считается, кодек по периодам тона к музыке неприменим.</p>
+<h2>Частота 5186 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">12.5</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">2593</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.034–0.064</td><td class="num">9.0</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">1296</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">10.3</td><td><audio controls preload="none" src="audio/band_1_5186_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">4.0</td><td><audio controls preload="none" src="audio/band_1_5186_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.044–0.059</td><td class="num">2.8</td><td><audio controls preload="none" src="audio/band_1_5186_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.096–0.119</td><td class="num">2.5</td><td><audio controls preload="none" src="audio/band_1_5186_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.030–0.037</td><td class="num">−2.1</td><td><audio controls preload="none" src="audio/band_1_5186_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">648</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">4.8</td><td><audio controls preload="none" src="audio/band_1_5186_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">729</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">6.0</td><td><audio controls preload="none" src="audio/band_1_5186_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">325</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">2.7</td><td><audio controls preload="none" src="audio/band_1_5186_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">365</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">3.5</td><td><audio controls preload="none" src="audio/band_1_5186_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">163</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.026–0.037</td><td class="num">1.7</td><td><audio controls preload="none" src="audio/band_1_5186_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">183</td><td class="num ratio">×14.2</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.041–0.052</td><td class="num">2.3</td><td><audio controls preload="none" src="audio/band_1_5186_vq32-copy.mp3"></audio></td></tr>
+</table></div>
+<h2>Частота 3889 Гц</h2>
+<div class="scroll"><table>
+<tr><th>кодек</th><th class="num">поток, Б/с</th><th class="num">сжатие</th><th class="num">таблицы, Б</th><th class="num">T/отсчёт</th><th class="num">MIPS</th><th class="num">A-SNR, дБ</th><th>слушать</th></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, ближайший уровень</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">12.8</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#pcm">PCM 4 бита, квантователь wav2ays</a></td><td class="num">1944</td><td class="num ratio">×1.0</td><td class="num">0</td><td class="num">46–86</td><td class="num">0.026–0.048</td><td class="num">9.1</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-wav2ays.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#adpcm">ADPCM 2 бита, автомат</a></td><td class="num">972</td><td class="num ratio">×2.0</td><td class="num">1024</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">9.7</td><td><audio controls preload="none" src="audio/band_1_3889_adpcm2.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#dm">дельта-модуляция 1 бит, подобранный автомат</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">3.4</td><td><audio controls preload="none" src="audio/band_1_3889_dm-fitted.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#jayant">дельта-модуляция Джайанта</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">512</td><td class="num">60–80</td><td class="num">0.033–0.044</td><td class="num">2.5</td><td><audio controls preload="none" src="audio/band_1_3889_dm-jayant.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#cvsd">CVSD</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">0</td><td class="num">130–160</td><td class="num">0.072–0.089</td><td class="num">1.8</td><td><audio controls preload="none" src="audio/band_1_3889_cvsd.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#sigma-delta">сигма-дельта 1 бит, пара уровней на 64 отсчёта</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">0</td><td class="num">40–50</td><td class="num">0.022–0.028</td><td class="num">−2.0</td><td><audio controls preload="none" src="audio/band_1_3889_sigma-delta.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 8</a></td><td class="num">486</td><td class="num ratio">×4.0</td><td class="num">1024</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">4.4</td><td><audio controls preload="none" src="audio/band_1_3889_vq8.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 8 + копия периода</a></td><td class="num">547</td><td class="num ratio">×3.6</td><td class="num">1024</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">5.6</td><td><audio controls preload="none" src="audio/band_1_3889_vq8-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 16</a></td><td class="num">244</td><td class="num ratio">×8.0</td><td class="num">2048</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">2.5</td><td><audio controls preload="none" src="audio/band_1_3889_vq16.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 16 + копия периода</a></td><td class="num">274</td><td class="num ratio">×7.1</td><td class="num">2048</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">3.3</td><td><audio controls preload="none" src="audio/band_1_3889_vq16-copy.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq">VQ 32</a></td><td class="num">122</td><td class="num ratio">×15.9</td><td class="num">4096</td><td class="num">35–50</td><td class="num">0.019–0.028</td><td class="num">1.7</td><td><audio controls preload="none" src="audio/band_1_3889_vq32.mp3"></audio></td></tr>
+<tr><td><a href="codecs.html#vq-copy">VQ 32 + копия периода</a></td><td class="num">138</td><td class="num ratio">×14.1</td><td class="num">4096</td><td class="num">55–70</td><td class="num">0.031–0.039</td><td class="num">2.3</td><td><audio controls preload="none" src="audio/band_1_3889_vq32-copy.mp3"></audio></td></tr>
+</table></div>
+</section>
+<script>
+const pick = clip => {
+  document.querySelectorAll('section.fragment').forEach(s => { s.hidden = s.dataset.clip !== clip; });
+  document.querySelectorAll('audio').forEach(a => a.pause());
+  history.replaceState(null, '', '#' + clip);
+};
+const radios = [...document.querySelectorAll('input[name=clip]')];
+radios.forEach(r => r.addEventListener('change', () => pick(r.value)));
+const wanted = radios.find(r => r.value === location.hash.slice(1)) || radios[0];
+wanted.checked = true;
+pick(wanted.value);
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
+}, true);
+</script>
+</main>
+</body>
+</html>
