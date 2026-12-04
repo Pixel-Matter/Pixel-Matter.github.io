@@ -13,6 +13,9 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 .signal { stroke: #257de0; }
 .output { stroke: #f47230; }
 .state { stroke: #00b894; }
+.ink { stroke: #191919; }
+.muted-line { stroke: #666666; }
+.heat { fill: #257de0; }
 @media (prefers-color-scheme: dark) {
   .surface { fill: #191919; }
   text { fill: #ececec; }
@@ -24,6 +27,9 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
   .signal { stroke: #338ced; }
   .output { stroke: #e76624; }
   .state { stroke: #00a888; }
+  .ink { stroke: #ececec; }
+  .muted-line { stroke: #a3a3a3; }
+  .heat { fill: #338ced; }
 }
 </style>
 <rect class="surface" width="860" height="334"/>
