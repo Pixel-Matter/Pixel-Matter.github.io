@@ -261,51 +261,6 @@ ZX Spectrum 128, если декодер на процессоре Z80 долж�
 <td style="text-align:right">50–70</td>
 <td style="text-align:right">0.037–0.052</td>
 </tr>
-<tr>
-<td>синтезатор на генераторах AY, книга тембров, 50 кадров/с</td>
-<td style="text-align:right">150</td>
-<td style="text-align:right">×17</td>
-<td style="text-align:right">0.687</td>
-<td style="text-align:right">848</td>
-<td style="text-align:right">6–10</td>
-<td style="text-align:right">0.004–0.007</td>
-</tr>
-<tr>
-<td>синтезатор на генераторах AY, книга звуков, 50 кадров/с</td>
-<td style="text-align:right">100</td>
-<td style="text-align:right">×26</td>
-<td style="text-align:right">0.670</td>
-<td style="text-align:right">1140</td>
-<td style="text-align:right">6–10</td>
-<td style="text-align:right">0.004–0.007</td>
-</tr>
-<tr>
-<td>синтезатор на генераторах AY, книга звуков, 25 кадров/с</td>
-<td style="text-align:right">50</td>
-<td style="text-align:right">×52</td>
-<td style="text-align:right">0.626</td>
-<td style="text-align:right">1140</td>
-<td style="text-align:right">3–5</td>
-<td style="text-align:right">0.002–0.004</td>
-</tr>
-<tr>
-<td>LPC-вокодер, книга спектров, 50 кадров/с</td>
-<td style="text-align:right">112</td>
-<td style="text-align:right">×23</td>
-<td style="text-align:right">0.703</td>
-<td style="text-align:right">2048</td>
-<td style="text-align:right">1300–2200</td>
-<td style="text-align:right">0.96–1.63</td>
-</tr>
-<tr>
-<td>LPC-вокодер, книга спектров, 25 кадров/с</td>
-<td style="text-align:right">56</td>
-<td style="text-align:right">×46</td>
-<td style="text-align:right">0.660</td>
-<td style="text-align:right">2048</td>
-<td style="text-align:right">1300–2200</td>
-<td style="text-align:right">0.96–1.63</td>
-</tr>
 </tbody>
 </table></div>
 <p>Пояснения к таблице:</p>
@@ -313,11 +268,169 @@ ZX Spectrum 128, если декодер на процессоре Z80 долж�
 <li>VQ означает векторное квантование. Число после VQ — длина кадра в отсчётах.</li>
 <li>λ — параметр кодера в кодеке по периодам тона. Чем больше λ, тем меньше поток
 и тем ниже качество.</li>
-<li>LPC-вокодеру нужно больше тактов на отсчёт, чем длится отсчёт (684 такта на
-5186 Гц). На Z80 он не работает в реальном времени. Он включён для сравнения.</li>
-<li>Синтезатор на генераторах AY не выводит отсчёты. Его нагрузка пересчитана в
-такты на отсчёт, чтобы столбцы можно было сравнить.</li>
 </ul>
+<p>Синтезаторы речи показаны в отдельной таблице, потому что их декодеры устроены
+иначе.</p>
+<ul>
+<li>Синтезатор на генераторах AY (в таблицах — «синтезатор AY») не выводит
+отсчёты. Его декодер один раз за кадр записывает регистры AY. Поэтому его
+результаты не зависят от частоты дискретизации, от шкалы ЦАП и от подъёма
+верхних частот.</li>
+<li>LPC-вокодер вычисляет каждый отсчёт. Его результаты зависят от частоты вывода,
+поэтому для него в таблице по одной строке на каждую частоту. По моей оценке,
+ему нужно больше 100 % времени процессора. Поэтому на ZX Spectrum он не
+работает в реальном времени. Он показан для сравнения.</li>
+</ul>
+<p>Столбец «процессор, %» показывает оценку доли времени процессора Z80, которую
+занимает декодер. У кодеков из предыдущей таблицы эта доля равна 5–23 %. Сжатие
+посчитано относительно PCM 4 бита на частоте 5186 Гц и на частоте 3889 Гц. У
+LPC-вокодера заполнен только столбец его частоты вывода.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>синтезатор</th>
+<th style="text-align:right">частота вывода, Гц</th>
+<th style="text-align:right">поток, Б/с</th>
+<th style="text-align:right">сжатие к PCM 5186 Гц</th>
+<th style="text-align:right">сжатие к PCM 3889 Гц</th>
+<th style="text-align:right">таблицы, Б</th>
+<th style="text-align:right">процессор, %</th>
+<th style="text-align:right">STOI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>синтезатор AY, все регистры, 50 кадров/с</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">250</td>
+<td style="text-align:right">×10.4</td>
+<td style="text-align:right">×7.8</td>
+<td style="text-align:right">116</td>
+<td style="text-align:right">0.8–1.4</td>
+<td style="text-align:right">0.691</td>
+</tr>
+<tr>
+<td>синтезатор AY, книга тембров и громкости, 50 кадров/с</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">150</td>
+<td style="text-align:right">×17.3</td>
+<td style="text-align:right">×13.0</td>
+<td style="text-align:right">848</td>
+<td style="text-align:right">0.8–1.4</td>
+<td style="text-align:right">0.687</td>
+</tr>
+<tr>
+<td>синтезатор AY, книга звуков, 50 кадров/с</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">×26.0</td>
+<td style="text-align:right">×19.5</td>
+<td style="text-align:right">1140</td>
+<td style="text-align:right">0.8–1.4</td>
+<td style="text-align:right">0.670</td>
+</tr>
+<tr>
+<td>синтезатор AY, книга тембров и громкости, 25 кадров/с</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">75</td>
+<td style="text-align:right">×34.6</td>
+<td style="text-align:right">×26.0</td>
+<td style="text-align:right">863</td>
+<td style="text-align:right">0.4–0.7</td>
+<td style="text-align:right">0.637</td>
+</tr>
+<tr>
+<td>синтезатор AY, книга звуков, 25 кадров/с</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">50</td>
+<td style="text-align:right">×52.0</td>
+<td style="text-align:right">×39.0</td>
+<td style="text-align:right">1140</td>
+<td style="text-align:right">0.4–0.7</td>
+<td style="text-align:right">0.626</td>
+</tr>
+<tr>
+<td>LPC-вокодер, скалярное квантование, 50 кадров/с</td>
+<td style="text-align:right">5186</td>
+<td style="text-align:right">262</td>
+<td style="text-align:right">×9.9</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">190–322</td>
+<td style="text-align:right">0.732</td>
+</tr>
+<tr>
+<td>LPC-вокодер, книга спектров, 50 кадров/с</td>
+<td style="text-align:right">5186</td>
+<td style="text-align:right">112</td>
+<td style="text-align:right">×23.1</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">190–322</td>
+<td style="text-align:right">0.703</td>
+</tr>
+<tr>
+<td>LPC-вокодер, скалярное квантование, 25 кадров/с</td>
+<td style="text-align:right">5186</td>
+<td style="text-align:right">131</td>
+<td style="text-align:right">×19.8</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">190–322</td>
+<td style="text-align:right">0.686</td>
+</tr>
+<tr>
+<td>LPC-вокодер, книга спектров, 25 кадров/с</td>
+<td style="text-align:right">5186</td>
+<td style="text-align:right">56</td>
+<td style="text-align:right">×46.2</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">2048</td>
+<td style="text-align:right">190–322</td>
+<td style="text-align:right">0.660</td>
+</tr>
+<tr>
+<td>LPC-вокодер, скалярное квантование, 50 кадров/с</td>
+<td style="text-align:right">3889</td>
+<td style="text-align:right">225</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">×8.7</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">110–184</td>
+<td style="text-align:right">0.694</td>
+</tr>
+<tr>
+<td>LPC-вокодер, книга спектров, 50 кадров/с</td>
+<td style="text-align:right">3889</td>
+<td style="text-align:right">112</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">×17.3</td>
+<td style="text-align:right">1536</td>
+<td style="text-align:right">110–184</td>
+<td style="text-align:right">0.674</td>
+</tr>
+<tr>
+<td>LPC-вокодер, скалярное квантование, 25 кадров/с</td>
+<td style="text-align:right">3889</td>
+<td style="text-align:right">112</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">×17.3</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">110–184</td>
+<td style="text-align:right">0.649</td>
+</tr>
+<tr>
+<td>LPC-вокодер, книга спектров, 25 кадров/с</td>
+<td style="text-align:right">3889</td>
+<td style="text-align:right">56</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">×34.6</td>
+<td style="text-align:right">1536</td>
+<td style="text-align:right">110–184</td>
+<td style="text-align:right">0.633</td>
+</tr>
+</tbody>
+</table></div>
 <p>На частоте 3889 Гц кодек по периодам тона даёт поток 65–131 Б/с (сжатие ×15–30)
 при STOI 0.66–0.70. Нагрузка в MIPS на этой частоте на четверть меньше.</p>
 <p>Подъём верхних частот перед квантованием повышает STOI волновых кодеков. Фильтр
