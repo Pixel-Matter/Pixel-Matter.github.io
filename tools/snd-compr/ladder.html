@@ -76,16 +76,16 @@ td audio { width: 200px; }
 <body>
 <nav><a href="index.html">Сравнение</a><a href="ladder.html" aria-current="page">Частоты PCM</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main class="text">
-<h1>PCM 4 бита: две подготовки, четыре частоты</h1>
+<h1>PCM 4 бита: подготовки и частоты</h1>
 <p>На этой странице звук выводится через один канал AY без сжатия, 4 бита на отсчёт. Регистр громкости
-AY работает как 4-битный ЦАП (цифро-аналоговый преобразователь). Каждая запись подготовлена двумя
+AY работает как 4-битный ЦАП (цифро-аналоговый преобразователь). Каждая запись подготовлена четырьмя
 способами и выведена на четырёх частотах дискретизации.</p>
 <p>Частота 15557 Гц соответствует одному отсчёту за квант. Квант — шаг времени проигрывателя AYMax длиной
 228 тактов процессора Z80. На частотах 7778, 5186 и 3889 Гц декодер держит каждый код громкости 2, 3 и
 4 кванта.</p>
 <p>Звук создаёт эмулятор AY. Программа записывает звук в MP3 с потоком 64 кбит/с и приводит все файлы к
 одному пиковому уровню.</p>
-<p>Обе подготовки одинаково обрабатывают сигнал до квантования:</p>
+<p>Все подготовки одинаково обрабатывают сигнал до квантования:</p>
 <ol>
 <li>Фильтр верхних частот с частотой среза 20 Гц убирает постоянную составляющую.</li>
 <li>Фильтр нижних частот 8-го порядка убирает частоты выше 0.45 частоты дискретизации.</li>
@@ -94,8 +94,17 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 звучат тихо и не стоят на середине шкалы ЦАП.</li>
 </ol>
 <p>«Настройки AYMax» — это программа wav2ays с ключом <code>--map antidc</code> и остальными настройками по
-умолчанию. Так подготовлены сэмплы проигрывателя AYMax. Следующая таблица показывает три настройки, в
-которых подготовки отличаются.</p>
+умолчанию. Так подготовлены сэмплы проигрывателя AYMax. Два следующих столбца меняют в настройках AYMax одну
+настройку. Часть сэмплов AYMax подготовлена с этими изменениями.</p>
+<ul>
+<li>«AYMax, подъём ВЧ 6 дБ» добавляет ключ <code>--pre-emphasis-db 6</code>. Полочный фильтр поднимает частоты
+выше 400 Гц до фильтра нижних частот. Программа wav2ays применяет этот фильтр дважды, вперёд и назад.
+Поэтому частоты выше 1 кГц поднимаются на 12 дБ.</li>
+<li>«AYMax, нормировка p90» добавляет ключ <code>--norm-percentile 90</code>. Код 15 получает 90-й процентиль
+сигнала. Поэтому подготовка обрезает 10 % самых громких отсчётов.</li>
+</ul>
+<p>Следующая таблица показывает три настройки, в которых «настройки AYMax» и «ближайший уровень»
+отличаются.</p>
 <div class="scroll"><table>
 <tr><th>настройка</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
 <tr><td>нормировка</td><td>Максимум сигнала получает код 15.</td>
@@ -111,71 +120,71 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 <div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/atarin_source.mp3"></audio></div>
 <p class="muted">Демо Atarin, tekkno lab, 2018.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Вокальный сэмпл voc_lookatme</h2>
 <div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/voc_lookatme_source.mp3"></audio></div>
 <p class="muted">Вокальный сэмпл из тестового набора AYMax.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Музыкальный сэмпл trumpled</h2>
 <div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/trumpled_source.mp3"></audio></div>
 <p class="muted">Музыкальный сэмпл из тестового набора AYMax.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Речь: русский, мужской</h2>
 <div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/ru_m_source.mp3"></audio></div>
 <p class="muted">И. С. Тургенев, «Вешние воды», запись LibriVox, общественное достояние.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Речь: английский, женский</h2>
 <div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/en_f_source.mp3"></audio></div>
 <p class="muted">CMU Arctic, диктор slt, свободная лицензия.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Фортепиано соло</h2>
 <div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/piano_1_source.mp3"></audio></div>
 <p class="muted">Ф. Шопен, ноктюрн Op. 9 № 2, запись Musopen, CC0.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2>Рок-группа с вокалом</h2>
 <div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/band_1_source.mp3"></audio></div>
 <p class="muted">Josh Woodward, «I Will Not Let You Let Me Down» (альбом The Wake), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://www.joshwoodward.com/">joshwoodward.com</a>. Фрагмент сведён в моно и перекодирован.</p>
 <div class="scroll"><table>
-<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
-<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-nearest.mp3"></audio></td></tr>
-<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>AYMax, подъём ВЧ 6 дБ</th><th>AYMax, нормировка p90</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax-boost6.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax-p90.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
 <h2 id="settings">Все настройки подготовки</h2>
 <p>Таблица показывает каждый шаг подготовки в порядке выполнения.</p>
@@ -184,7 +193,8 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 <tr><td>вход</td><td>среднее всех каналов записи, моно</td><td>так же</td></tr>
 <tr><td>удаление постоянной составляющей</td><td>фильтр верхних частот Баттерворта 2-го порядка, срез 20 Гц,
 без фазового сдвига</td><td>так же</td></tr>
-<tr><td>подъём верхних частот</td><td>нет (0 дБ)</td><td>нет</td></tr>
+<tr><td>подъём верхних частот</td><td>нет (0 дБ). В столбце «AYMax, подъём ВЧ 6 дБ»: полочный фильтр +6 дБ
+выше 400 Гц, применён дважды, итого +12 дБ выше 1 кГц.</td><td>нет</td></tr>
 <tr><td>фильтр нижних частот</td><td>фильтр Баттерворта 8-го порядка, срез 0.45 × частота дискретизации,
 без фазового сдвига, на частоте исходной записи</td><td>так же</td></tr>
 <tr><td>пересчёт частоты</td><td><code>scipy.signal.resample_poly</code> на частоту дискретизации</td>
@@ -193,16 +203,16 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 частот 60 Гц</td><td>так же</td></tr>
 <tr><td>упреждение огибающей</td><td>нет</td><td>3 мс: огибающая начинает подниматься до провала</td></tr>
 <tr><td>нормировка</td><td>100-й процентиль (максимум) поднятого сигнала, первые и последние 10 мс записи
-не учитываются</td><td>99.9-й процентиль по всей записи, 0.1 % отсчётов обрезаются</td></tr>
+не учитываются. В столбце «AYMax, нормировка p90»: 90-й процентиль.</td><td>99.9-й процентиль по всей записи, 0.1 % отсчётов обрезаются</td></tr>
 <tr><td>полная шкала</td><td>код 15, без запаса</td><td>так же</td></tr>
 <tr><td>таблица ЦАП</td><td><code>AY_DAC_TABLE</code> из wav2ays, шкала AY</td><td>так же</td></tr>
 <tr><td>квантование</td><td>сигма-дельта первого порядка: один из двух соседних уровней, ошибка переходит на
 следующий отсчёт, без случайного дизеринга</td><td>ближайший уровень</td></tr>
 </table></div>
-<p>Подготовки отличаются тремя шагами: упреждением огибающей (0 и 3 мс), нормировкой (100-й и 99.9-й
+<p>«Настройки AYMax» и «ближайший уровень» отличаются тремя шагами: упреждением огибающей (0 и 3 мс), нормировкой (100-й и 99.9-й
 процентиль) и квантованием (сигма-дельта и ближайший уровень). Остальные шаги одинаковы.</p>
 <p>AYMax записывает частоту одного отсчёта за квант как 15556 Гц. Точное значение равно 15556.6 Гц, на этой
-странице оно округлено до 15557 Гц. Обе подготовки на этой странице используют частоты 15557, 7778, 5186 и
+странице оно округлено до 15557 Гц. Все подготовки на этой странице используют частоты 15557, 7778, 5186 и
 3889 Гц.</p>
 <p>«Настройки AYMax» — это следующая команда wav2ays (коммит 5a7f827). В ней все настройки по умолчанию
 записаны явно:</p>
@@ -212,7 +222,9 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
   --dither --noise-shaping</pre>
 <p>Когда ключи <code>--dither</code> и <code>--noise-shaping</code> включены вместе, wav2ays квантует
 сигма-дельтой. Поэтому ключи <code>--seed</code>, <code>--shaper</code> и <code>--adjacent-dither</code>
-в этом случае не действуют. Подготовка «ближайший уровень» задана в файле <code>sndcompr/prep.py</code>.</p>
+в этом случае не действуют. Столбцы «AYMax, подъём ВЧ 6 дБ» и «AYMax, нормировка p90» добавляют к этой
+команде ключ <code>--pre-emphasis-db 6</code> или <code>--norm-percentile 90</code>. Подготовка «ближайший
+уровень» задана в файле <code>sndcompr/prep.py</code>.</p>
 <script>
 document.addEventListener('play', e => {
   document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
