@@ -62,6 +62,7 @@ audio { height: 32px; width: 240px; display: block; }
 .fragment th { vertical-align: bottom; line-height: 1.35; }
 td audio { width: 200px; }
 .players td audio { width: 170px; }
+.stoi { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
        margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -75,7 +76,7 @@ td audio { width: 200px; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main class="text">
 <h1>Сжатие звука для 4-битного ЦАП AY (ZX Spectrum 128)</h1>
 <p>Это исследование отвечает на вопрос: насколько сильно можно сжать голос для
@@ -988,6 +989,8 @@ LPC-вокодеру. Для кодека по периодам тона это 
 </code></pre>
 <pre><code class="language-bash">python tools/rate_ladder.py
 </code></pre>
+<pre><code class="language-bash">python tools/speech_processing.py
+</code></pre>
 <pre><code class="language-bash">python tools/site.py
 </code></pre>
 <p>Что делает каждая программа:</p>
@@ -1000,6 +1003,12 @@ LPC-вокодеру. Для кодека по периодам тона это 
 странице семь записей выведены как PCM 4 бита в двух подготовках на четырёх
 частотах дискретизации. Программа пишет <code>results/ladder.json</code> и файлы MP3 в
 <code>site/audio/</code>.</li>
+<li><code>tools/speech_processing.py</code> готовит файлы для страницы «Обработка речи». На
+этой странице кодер обрабатывает речь перед квантованием: срезает низкие
+частоты, поднимает верхние частоты, выравнивает громкость, сжимает
+динамический диапазон и ограничивает пики. Программа добавляет шаги по одному
+и выводит результат через PCM 4 бита и два кодека VQ. Она пишет
+<code>results/processing.json</code> и файлы MP3 в <code>site/audio/</code>.</li>
 <li><code>tools/figures.py</code> рисует схемы работы кодеков в <code>docs/img/</code>.</li>
 <li><code>tools/site.py</code> собирает страницы в <code>site/</code>. Для выкладки содержимое <code>site/</code>
 копируется в <code>tools/snd-compr/</code> в репозитории сайта
