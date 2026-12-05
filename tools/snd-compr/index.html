@@ -74,7 +74,7 @@ td audio { width: 200px; }
 </style>
 </head>
 <body>
-<nav><a href="index.html" aria-current="page">Сравнение</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<nav><a href="index.html" aria-current="page">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
 <main>
 <h1>Сжатие звука для 4-битного ЦАП AY</h1>
 <p>На этой странице можно сравнить кодеки звука для ZX Spectrum 128. Звук проигрывается через регистр громкости микросхемы AY-3-8910. Этот регистр работает как 4-битный ЦАП с логарифмической шкалой. Все записи на странице получены эмуляцией AY.</p>
@@ -813,6 +813,7 @@ state.out = (radios('out').find(r => flags.includes(r.value)) || radios('out')[0
 state.lift = flags.includes('hf') ? '1' : '0';
 GROUPS.forEach(g => radios(g).forEach(r => r.addEventListener('change', () => { state[g] = r.value; show(); })));
 show();
+
 document.addEventListener('play', e => {
   document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
 }, true);

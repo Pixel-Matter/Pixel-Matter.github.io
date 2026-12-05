@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the choice of fragment, output and treble lift; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > p:has(img) { max-width: 860px; }
+img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+/* comparison tables: the name column takes the free width and holds the longest name in two lines at 250px;
+   every other column is as narrow as its content, so its header is broken into lines with <br> */
+.fragment :is(th, td) { padding: 7px; }
+.fragment :is(th, td):first-child { min-width: min(250px, 60vw); padding-left: 12px; text-wrap: balance; }
+.fragment :is(th, td):not(:first-child) { width: 1px; }
+.fragment :is(th, td):last-child { padding-right: 12px; }
+.fragment th { vertical-align: bottom; line-height: 1.35; }
+td audio { width: 200px; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.choice[hidden] { display: none; }
+.choice > span { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="ladder.html" aria-current="page">Частоты PCM</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a></nav>
+<main class="text">
+<h1>PCM 4 бита: две подготовки, четыре частоты</h1>
+<p>На этой странице звук выводится через один канал AY без сжатия, 4 бита на отсчёт. Регистр громкости
+AY работает как 4-битный ЦАП (цифро-аналоговый преобразователь). Каждая запись подготовлена двумя
+способами и выведена на четырёх частотах дискретизации.</p>
+<p>Частота 15557 Гц соответствует одному отсчёту за квант. Квант — шаг времени проигрывателя AYMax длиной
+228 тактов процессора Z80. На частотах 7778, 5186 и 3889 Гц декодер держит каждый код громкости 2, 3 и
+4 кванта.</p>
+<p>Звук создаёт эмулятор AY. Программа записывает звук в MP3 с потоком 64 кбит/с и приводит все файлы к
+одному пиковому уровню.</p>
+<p>Обе подготовки одинаково обрабатывают сигнал до квантования:</p>
+<ol>
+<li>Фильтр верхних частот с частотой среза 20 Гц убирает постоянную составляющую.</li>
+<li>Фильтр нижних частот 8-го порядка убирает частоты выше 0.45 частоты дискретизации.</li>
+<li>Программа пересчитывает сигнал на частоту дискретизации.</li>
+<li>Отображение antidc поднимает нижнюю огибающую сигнала к нулевому коду громкости. Поэтому тихие места
+звучат тихо и не стоят на середине шкалы ЦАП.</li>
+</ol>
+<p>«Настройки AYMax» — это программа wav2ays с ключом <code>--map antidc</code> и остальными настройками по
+умолчанию. Так подготовлены сэмплы проигрывателя AYMax. Следующая таблица показывает три настройки, в
+которых подготовки отличаются.</p>
+<div class="scroll"><table>
+<tr><th>настройка</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td>нормировка</td><td>Максимум сигнала получает код 15.</td>
+<td>99.9-й процентиль сигнала получает код 15. Подготовка обрезает 0.1 % самых громких отсчётов.</td></tr>
+<tr><td>упреждение огибающей</td><td>Нет.</td>
+<td>Огибающая начинает подниматься за 3 мс до провала сигнала.</td></tr>
+<tr><td>квантование</td><td>Сигма-дельта первого порядка. Квантователь выбирает один из двух соседних
+уровней и переносит ошибку на следующий отсчёт.</td><td>Квантователь выбирает ближайший уровень.</td></tr>
+</table></div>
+<h2>Фраза из демо Atarin</h2>
+<div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/atarin_source.mp3"></audio></div>
+<p class="muted">Демо Atarin, tekkno lab, 2018.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/atarin_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Вокальный сэмпл voc_lookatme</h2>
+<div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/voc_lookatme_source.mp3"></audio></div>
+<p class="muted">Вокальный сэмпл из тестового набора AYMax.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/voc_lookatme_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Музыкальный сэмпл trumpled</h2>
+<div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/trumpled_source.mp3"></audio></div>
+<p class="muted">Музыкальный сэмпл из тестового набора AYMax.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/trumpled_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Речь: русский, мужской</h2>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/ru_m_source.mp3"></audio></div>
+<p class="muted">И. С. Тургенев, «Вешние воды», запись LibriVox, общественное достояние.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/ru_m_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Речь: английский, женский</h2>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/en_f_source.mp3"></audio></div>
+<p class="muted">CMU Arctic, диктор slt, свободная лицензия.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/en_f_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Фортепиано соло</h2>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/piano_1_source.mp3"></audio></div>
+<p class="muted">Ф. Шопен, ноктюрн Op. 9 № 2, запись Musopen, CC0.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/piano_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<h2>Рок-группа с вокалом</h2>
+<div class="source"><strong>Исходная запись, 16 кГц</strong><audio controls preload="none" src="audio/band_1_source.mp3"></audio></div>
+<p class="muted">Josh Woodward, «I Will Not Let You Let Me Down» (альбом The Wake), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://www.joshwoodward.com/">joshwoodward.com</a>. Фрагмент сведён в моно и перекодирован.</p>
+<div class="scroll"><table>
+<tr><th class="num">частота, Гц</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td class="num">15557</td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_15557_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">7778</td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_7778_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">5186</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-nearest.mp3"></audio></td></tr>
+<tr><td class="num">3889</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-nearest.mp3"></audio></td></tr>
+</table></div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
+}, true);
+</script>
+</main>
+</body>
+</html>
