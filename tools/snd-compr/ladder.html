@@ -105,6 +105,8 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 <tr><td>квантование</td><td>Сигма-дельта первого порядка. Квантователь выбирает один из двух соседних
 уровней и переносит ошибку на следующий отсчёт.</td><td>Квантователь выбирает ближайший уровень.</td></tr>
 </table></div>
+<p>Полный список настроек приведён в разделе <a href="#settings">«Все настройки подготовки»</a> в конце
+страницы.</p>
 <h2>Фраза из демо Atarin</h2>
 <div class="source"><strong>Исходная запись, 44.1 кГц</strong><audio controls preload="none" src="audio/atarin_source.mp3"></audio></div>
 <p class="muted">Демо Atarin, tekkno lab, 2018.</p>
@@ -175,6 +177,42 @@ AY работает как 4-битный ЦАП (цифро-аналоговы�
 <tr><td class="num">5186</td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_5186_pcm4-nearest.mp3"></audio></td></tr>
 <tr><td class="num">3889</td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-aymax.mp3"></audio></td><td><audio controls preload="none" src="audio/band_1_3889_pcm4-nearest.mp3"></audio></td></tr>
 </table></div>
+<h2 id="settings">Все настройки подготовки</h2>
+<p>Таблица показывает каждый шаг подготовки в порядке выполнения.</p>
+<div class="scroll"><table>
+<tr><th>шаг</th><th>настройки AYMax</th><th>ближайший уровень</th></tr>
+<tr><td>вход</td><td>среднее всех каналов записи, моно</td><td>так же</td></tr>
+<tr><td>удаление постоянной составляющей</td><td>фильтр верхних частот Баттерворта 2-го порядка, срез 20 Гц,
+без фазового сдвига</td><td>так же</td></tr>
+<tr><td>подъём верхних частот</td><td>нет (0 дБ)</td><td>нет</td></tr>
+<tr><td>фильтр нижних частот</td><td>фильтр Баттерворта 8-го порядка, срез 0.45 × частота дискретизации,
+без фазового сдвига, на частоте исходной записи</td><td>так же</td></tr>
+<tr><td>пересчёт частоты</td><td><code>scipy.signal.resample_poly</code> на частоту дискретизации</td>
+<td>так же</td></tr>
+<tr><td>огибающая antidc</td><td>следит за провалами сигнала: атака 400 Гц, спад 15 Гц, затем фильтр нижних
+частот 60 Гц</td><td>так же</td></tr>
+<tr><td>упреждение огибающей</td><td>нет</td><td>3 мс: огибающая начинает подниматься до провала</td></tr>
+<tr><td>нормировка</td><td>100-й процентиль (максимум) поднятого сигнала, первые и последние 10 мс записи
+не учитываются</td><td>99.9-й процентиль по всей записи, 0.1 % отсчётов обрезаются</td></tr>
+<tr><td>полная шкала</td><td>код 15, без запаса</td><td>так же</td></tr>
+<tr><td>таблица ЦАП</td><td><code>AY_DAC_TABLE</code> из wav2ays, шкала AY</td><td>так же</td></tr>
+<tr><td>квантование</td><td>сигма-дельта первого порядка: один из двух соседних уровней, ошибка переходит на
+следующий отсчёт, без случайного дизеринга</td><td>ближайший уровень</td></tr>
+</table></div>
+<p>Подготовки отличаются тремя шагами: упреждением огибающей (0 и 3 мс), нормировкой (100-й и 99.9-й
+процентиль) и квантованием (сигма-дельта и ближайший уровень). Остальные шаги одинаковы.</p>
+<p>AYMax записывает частоту одного отсчёта за квант как 15556 Гц. Точное значение равно 15556.6 Гц, на этой
+странице оно округлено до 15557 Гц. Обе подготовки на этой странице используют частоты 15557, 7778, 5186 и
+3889 Гц.</p>
+<p>«Настройки AYMax» — это следующая команда wav2ays (коммит 5a7f827). В ней все настройки по умолчанию
+записаны явно:</p>
+<pre>wav2ays.py in.wav -r 15556 --map antidc --level 15 --chip ay --headroom-db 0 --hpf-hz 20
+  --pre-emphasis-db 0 --lpf-margin 0.45 --lpf-order 8 --norm-edge-ms 10 --norm-percentile 100
+  --antidc-attack-hz 400 --antidc-release-hz 15 --antidc-smooth-hz 60 --antidc-lookahead 0
+  --dither --noise-shaping</pre>
+<p>Когда ключи <code>--dither</code> и <code>--noise-shaping</code> включены вместе, wav2ays квантует
+сигма-дельтой. Поэтому ключи <code>--seed</code>, <code>--shaper</code> и <code>--adjacent-dither</code>
+в этом случае не действуют. Подготовка «ближайший уровень» задана в файле <code>sndcompr/prep.py</code>.</p>
 <script>
 document.addEventListener('play', e => {
   document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
