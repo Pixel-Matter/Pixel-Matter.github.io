@@ -63,7 +63,7 @@ audio { height: 32px; width: 240px; display: block; }
 td audio { width: 200px; }
 .players td audio { width: 170px; }
 tr.group td { font-weight: 600; padding-top: 14px; }
-.stoi { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.stoi, .under { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
        margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -77,7 +77,7 @@ tr.group td { font-weight: 600; padding-top: 14px; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a><a href="synthesis.html">Обзор синтезаторов речи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="speech.html">Синтезатор речи</a><a href="report.html" aria-current="page">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a><a href="synthesis.html">Обзор синтезаторов речи</a></nav>
 <main class="text">
 <h1>Сжатие звука для 4-битного ЦАП AY (ZX Spectrum 128)</h1>
 <p>Это исследование отвечает на вопрос: насколько сильно можно сжать голос для
@@ -1063,6 +1063,8 @@ ZX Spectrum он не запускался.</li>
 </code></pre>
 <pre><code class="language-bash">python tools/speech_processing.py
 </code></pre>
+<pre><code class="language-bash">python tools/phrases.py
+</code></pre>
 <pre><code class="language-bash">python tools/site.py
 </code></pre>
 <p>Что делает каждая программа:</p>
@@ -1081,6 +1083,13 @@ ZX Spectrum он не запускался.</li>
 динамический диапазон и ограничивает пики. Программа добавляет шаги по одному
 и выводит результат через PCM 4 бита и два кодека VQ. Она пишет
 <code>results/processing.json</code> и файлы MP3 в <code>site/audio/</code>.</li>
+<li><code>tools/phrases.py</code> готовит файлы для страницы «Синтезатор речи». Синтезатор
+речи Piper читает фразы английскими и русскими голосами. Программа делает из
+каждой записи звук двух проигрывателей для ZX Spectrum и их снимки .sna и
+.tap. Каждый снимок она проверяет в эмуляторе Z80. Каждый файл .tap она
+загружает с ленты в эмуляторе ZEsarUX. Программа пишет
+<code>results/phrases.json</code>, файлы MP3 в <code>site/audio/</code> и снимки в
+<code>site/spectrum/</code>.</li>
 <li><code>tools/figures.py</code> рисует схемы работы кодеков в <code>docs/img/</code>.</li>
 <li><code>z80/check.py</code> собирает декодер табличных генераторов через ЦАП
 (<code>z80/formant.asm</code>) и запускает его в эмуляторе Z80. Программа проверяет шаг

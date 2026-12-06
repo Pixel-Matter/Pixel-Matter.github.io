@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сжатие звука для 4-битного ЦАП AY</title>
+<!-- Google Analytics. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4QQYBQ6M01"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("config", "G-4QQYBQ6M01");
+</script>
+<style>
+/* layout: sticky bar with the choice of fragment, output and treble lift; one table per sample rate;
+   docs as a text column whose tables may grow wider than the text */
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #1c2321; --muted: #5d6965; --line: #d5dad6; --accent: #0b6e4f;
+  --body: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141917; --panel: #1c2321; --ink: #e6ebe8; --muted: #9aa6a1; --line: #323b38; --accent: #5fd0a5;
+          color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav a { text-decoration: none; }
+nav a[aria-current] { color: var(--ink); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+main.text { max-width: none; }
+main.text > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+main.text > .scroll { width: fit-content; min-width: min(860px, 100%); max-width: 100%; }
+main.text > p:has(img) { max-width: 860px; }
+img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+main.text > hr { border: 0; border-top: 1px solid var(--line); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p, li { max-width: 74ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 14px; }
+td.ratio { color: var(--accent); font-weight: 600; }
+td[align="right"], th[align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: var(--mono); font-size: 0.92em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+audio { height: 32px; width: 240px; display: block; }
+/* comparison tables: the name column takes the free width and holds the longest name in two lines at 250px;
+   every other column is as narrow as its content, so its header is broken into lines with <br> */
+.fragment :is(th, td) { padding: 7px; }
+.fragment :is(th, td):first-child { min-width: min(250px, 60vw); padding-left: 12px; text-wrap: balance; }
+.fragment :is(th, td):not(:first-child) { width: 1px; }
+.fragment :is(th, td):last-child { padding-right: 12px; }
+.fragment th { vertical-align: bottom; line-height: 1.35; }
+td audio { width: 200px; }
+.players td audio { width: 170px; }
+tr.group td { font-weight: 600; padding-top: 14px; }
+.stoi, .under { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
+       margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.choice[hidden] { display: none; }
+.choice > span { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.choice label { border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; background: var(--panel); cursor: pointer; }
+.choice input { position: absolute; opacity: 0; }
+.choice label:has(input:checked) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.choice label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="speech.html" aria-current="page">Синтезатор речи</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html">Обзор кодеков связи</a><a href="synthesis.html">Обзор синтезаторов речи</a></nav>
+<main class="text">
+<h1>Синтезатор речи для ZX Spectrum 128</h1>
+<p>На этой странице ZX Spectrum 128 читает текст вслух. Звук выходит через регистр громкости микросхемы AY.
+Этот регистр работает как 4-битный ЦАП (цифро-аналоговый преобразователь). Цепочка состоит из трёх
+шагов:</p>
+<ol>
+<li>Синтезатор речи Piper читает текст на большом компьютере. Piper — нейросетевой синтезатор с английскими и
+русскими голосами. Он также сообщает длительность каждой фонемы. Фонема — звук речи, который различает
+слова.</li>
+<li>Кодер превращает запись Piper в поток. Кодер — программа на большом компьютере.</li>
+<li>Декодер на ZX Spectrum читает поток и создаёт звук.</li>
+</ol>
+<p>Декодер играет речь табличными генераторами через ЦАП. Два генератора читают таблицу синуса. В начале
+каждого периода основного тона оба генератора начинают с нулевой фазы. Период основного тона — длительность
+одного колебания голосовых связок. Глухие участки речи играет генератор шума AY. Декодер выводит 7778 отсчётов
+в секунду. Его устройство описано в разделе <a href="codecs.html#formant">«Табличные генераторы через
+ЦАП»</a>.</p>
+<p>Для ZX Spectrum есть два проигрывателя с этим декодером. Они отличаются потоком.</p>
+<ul>
+<li>Проигрыватель кадров читает поток кадров. Кадр длится 20 мс. В секунде 50 кадров. Кадр занимает 5 байт:
+период основного тона, шаг и банк каждого генератора, громкость и период шума. Поэтому поток кадров равен
+250 Б/с. Поток лежит в банках памяти по 16 КБ. Один банк вмещает 3276 кадров, это 65.5 с речи. Проигрыватель
+сам подключает следующий банк.</li>
+<li>Проигрыватель книги состояний читает поток фонем. Состояние — шаг и банк каждого генератора, громкость и
+период шума. Это кадр без основного тона. Книга состояний — общая таблица из 1024 состояний. Запись книги —
+одно состояние. Поток передаёт для каждой фонемы её длительность, основной тон и номера не больше трёх записей
+книги. Такой поток занимает 60–70 Б/с. Книга занимает 4128 байт: 1024 записи по 4 байта и
+32 периода основного тона по одному байту. Кодер обучает книгу каждого голоса на 400 предложениях,
+которые этот голос прочитал. Книга и поток лежат в банке 0. Поток занимает адреса #D000–#FFFF. Поэтому
+проигрыватель книги состояний не переключает банки. Поток и обучение книги описаны в разделе
+<a href="codecs.html#statebook">«Книга состояний»</a>.</li>
+</ul>
+<p>SAM (Software Automatic Mouth, 1982 год) — программный синтезатор речи для Atari, Apple II и
+Commodore 64. Он тоже играет речь табличными генераторами. На Commodore 64 SAM выводит звук через 4-битный
+регистр громкости. По руководству SAM занимает около 9 КБ. Правила чтения английского текста (программа
+Reciter) занимают ещё около 6 КБ. SAM читает текст своим голосом и в своём темпе. На этой странице SAM
+показывает, как звучал синтезатор речи на 8-битном компьютере. Для страницы текст читает перенос SAM на язык C
+на большом компьютере. Декодер проигрывает его запись так же, как запись Piper без сжатия: кодами громкости на
+частоте 7778 Гц. Программа SAM принимает не больше 250 символов за раз. Поэтому длинный текст SAM читает по
+одному предложению. Русский текст SAM не читает.</p>
+<p>Другие синтезаторы речи для 8-битных компьютеров описаны в <a href="synthesis.html">обзоре синтезаторов
+речи</a>.</p>
+<h2>Разборчивость</h2>
+<p>Каждый голос прочитал 60 предложений, на которых кодер не обучал книгу состояний. Декодер выводит все
+строки на частоте 7778 Гц через один канал AY.</p>
+<p>Доля слов показывает, какую часть слов текста распознаватель речи Whisper записал верно. Точнее, она равна
+единице минус доля ошибок в словах. Для английского языка работает модель Whisper base.en, для русского — модель
+small. Рядом с долей слов стоит её стандартная ошибка по предложениям. STOI — оценка разборчивости речи от 0
+до 1. STOI сравнивает выход с записью Piper. Для SAM STOI нет, потому что SAM говорит своим голосом и в своём
+темпе.</p>
+<p>Строки таблицы:</p>
+<ul>
+<li>«Запись Piper, PCM 4 бита» — запись Piper без сжатия: коды громкости на частоте 7778 Гц.</li>
+<li>«Поток кадров» — поток проигрывателя кадров. Опыт считает только поля кадра, 38 бит из 40. Поэтому в
+таблице стоит 237.5 Б/с, а проигрыватель читает 250 Б/с.</li>
+<li>«Таблица фонем» хранит для каждой фонемы несколько вариантов. Вариант — 4 состояния, которые декодер играет
+по очереди. Поток передаёт номер варианта, длительность и основной тон фонемы. С одним вариантом на фонему поток
+следует из текста, длительностей и основного тона, как в SAM.</li>
+<li>«Книга состояний» — общая книга, как у проигрывателя книги состояний. Проигрыватель использует строку
+«книга состояний из 1024 записей, до 3 записей на фонему».</li>
+</ul>
+<p>Столбец «таблицы» показывает размер книги состояний или таблицы фонем. Таблицы синуса и кодов громкости занимают
+ещё 4352 байта. Они нужны всем строкам с генераторами и в столбец не входят.</p>
+<p>Таблица показывает для каждого голоса долю слов, STOI, поток и размер таблиц.</p>
+<div class="scroll"><table>
+<tr><th>строка</th><th class="num">доля слов</th><th class="num">STOI</th><th class="num">поток,<br>Б/с</th><th class="num">таблицы,<br>Б</th></tr>
+<tr class="group"><td colspan="5">ryan (en_US-ryan-medium): английский, предложения CMU ARCTIC, 148 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.849 ± 0.021</td><td class="num">0.923</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.629 ± 0.031</td><td class="num">0.802</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.012 ± 0.006</td><td class="num">0.564</td><td class="num">32.6</td><td class="num">848</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.375 ± 0.036</td><td class="num">0.741</td><td class="num">68.0</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.460 ± 0.034</td><td class="num">0.757</td><td class="num">83.7</td><td class="num">16416</td></tr>
+<tr><td>SAM</td><td class="num">0.225 ± 0.033</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+<tr class="group"><td colspan="5">ljspeech (en_US-ljspeech-medium): английский, предложения CMU ARCTIC, 186 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.786 ± 0.025</td><td class="num">0.899</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.581 ± 0.036</td><td class="num">0.787</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.008 ± 0.005</td><td class="num">0.569</td><td class="num">26.9</td><td class="num">704</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.211 ± 0.033</td><td class="num">0.724</td><td class="num">60.0</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.305 ± 0.034</td><td class="num">0.740</td><td class="num">76.3</td><td class="num">16416</td></tr>
+<tr><td>SAM</td><td class="num">0.225 ± 0.033</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+<tr class="group"><td colspan="5">denis (ru_RU-denis-medium): русский, предложения Mozilla Common Voice, 245 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.439 ± 0.033</td><td class="num">0.907</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.179 ± 0.028</td><td class="num">0.777</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.004 ± 0.003</td><td class="num">0.527</td><td class="num">29.4</td><td class="num">816</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.043 ± 0.013</td><td class="num">0.741</td><td class="num">65.2</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.061 ± 0.016</td><td class="num">0.756</td><td class="num">81.8</td><td class="num">16416</td></tr>
+<tr class="group"><td colspan="5">dmitri (ru_RU-dmitri-medium): русский, предложения Mozilla Common Voice, 218 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.472 ± 0.029</td><td class="num">0.930</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.322 ± 0.035</td><td class="num">0.796</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.008 ± 0.004</td><td class="num">0.558</td><td class="num">33.2</td><td class="num">816</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.157 ± 0.026</td><td class="num">0.756</td><td class="num">69.2</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.240 ± 0.031</td><td class="num">0.772</td><td class="num">84.7</td><td class="num">16416</td></tr>
+<tr class="group"><td colspan="5">irina (ru_RU-irina-medium): русский, предложения Mozilla Common Voice, 267 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.555 ± 0.033</td><td class="num">0.887</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.306 ± 0.034</td><td class="num">0.787</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.003 ± 0.002</td><td class="num">0.575</td><td class="num">27.4</td><td class="num">800</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.075 ± 0.018</td><td class="num">0.746</td><td class="num">60.7</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.161 ± 0.027</td><td class="num">0.761</td><td class="num">77.5</td><td class="num">16416</td></tr>
+<tr class="group"><td colspan="5">ruslan (ru_RU-ruslan-medium): русский, предложения Mozilla Common Voice, 222 с</td></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td class="num">0.389 ± 0.033</td><td class="num">0.894</td><td class="num">3889.0</td><td class="num">—</td></tr>
+<tr><td>поток кадров</td><td class="num">0.120 ± 0.023</td><td class="num">0.776</td><td class="num">237.5</td><td class="num">—</td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td class="num">0.002 ± 0.002</td><td class="num">0.549</td><td class="num">32.3</td><td class="num">800</td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему — проигрыватель книги состояний</td><td class="num">0.054 ± 0.015</td><td class="num">0.740</td><td class="num">69.8</td><td class="num">4128</td></tr>
+<tr><td>книга состояний из 4096 записей, до 4 записей на фонему, обучена на 1068 предложениях</td><td class="num">0.088 ± 0.025</td><td class="num">0.756</td><td class="num">87.3</td><td class="num">16416</td></tr>
+</table></div>
+<p>Выводы:</p>
+<ul>
+<li>Поток кадров теряет часть слов. С английскими голосами Whisper записывает через него долю слов 0.629 (ryan) и 0.581 (ljspeech). Без сжатия он записывает 0.849 (ryan) и 0.786 (ljspeech).</li>
+<li>С голосом ryan Whisper записывает через книгу состояний проигрывателя долю слов 0.375, через SAM — 0.225. Разность по предложениям равна +0.150 ± 0.036. Разность больше двух стандартных ошибок. Поэтому с голосом ryan книга состояний даёт больше верных слов, чем SAM.</li>
+<li>С голосом ljspeech Whisper записывает через книгу состояний проигрывателя долю слов 0.211, через SAM — 0.225. Разность по предложениям равна −0.014 ± 0.041. Разность меньше двух стандартных ошибок. Поэтому с голосом ljspeech книга состояний и SAM по доле слов не различаются.</li>
+<li>Поток книги состояний равен 60.0–69.8 Б/с у 6 голосов. Он в 3.4–4.0 раза меньше потока кадров (237.5 Б/с). STOI книги при этом ниже STOI потока кадров на 0.035–0.063.</li>
+<li>С таблицей фонем с одним вариантом на фонему поток следует из текста, как в SAM. Через неё Whisper записывает долю слов 0.002–0.012 у 6 голосов. Поэтому проигрыватель использует книгу состояний.</li>
+<li>Книга состояний из 4096 записей поднимает STOI по сравнению с книгой проигрывателя на 0.015–0.017 у 6 голосов. Она занимает 16416 байт. Банк памяти вмещает 16384 байта. Поэтому такая книга не помещается в один банк.</li>
+<li>Даже без сжатия Whisper записывает верно только 0.389–0.555 доли слов русских голосов. Через книгу состояний проигрывателя он записывает 0.043–0.157. При такой малой доле слов оценка плохо различает строки. Поэтому для русских голосов точнее судить по STOI. STOI записи без сжатия равен 0.887–0.930, потока кадров 0.776–0.796, книги состояний 0.740–0.756.</li>
+<li>Доли слов английских и русских голосов сравнивать нельзя, потому что для двух языков работают разные модели Whisper. Доля слов от Whisper не заменяет оценку слушателей.</li>
+</ul>
+<h2>Фразы и снимки для ZX Spectrum</h2>
+<p>Piper прочитал каждую фразу один раз каждым голосом. Кодер делает все версии фразы из этой одной
+записи. Длинные тексты длятся больше 65.5 с. Поэтому их поток кадров занимает два банка памяти. Строки
+таблиц:</p>
+<ul>
+<li>«Запись Piper» — запись Piper без сжатия, коды громкости на частоте 7778 Гц. Это образец. Под
+плеером стоит длительность записи.</li>
+<li>«SAM» — SAM читает тот же английский текст.</li>
+<li>«Модель» — модель проигрывателя на Python на большом компьютере. Под плеером стоят размер потока в байтах,
+поток в байтах в секунду и банки памяти, в которых лежит поток. В размер потока книги состояний входят 2 байта
+числа кадров и 4 нулевых байта в конце.</li>
+<li>«Эмулятор Z80» — звук эмулятора процессора Z80 (пакет z80 для Python). Эмулятор выполнил проигрыватель и
+записал каждую запись в регистры AY. Под плеером лежат снимки для скачивания.</li>
+</ul>
+<p>Эмулятор Z80 проверил каждый снимок на всей длине фразы. Каждый код громкости и каждая запись в регистры
+шума совпали с моделью. Записи в регистр громкости шли ровно через 456 тактов. Перед фразой проигрыватель молчит
+два кадра, потому что в это время он разбирает первую фонему. Поэтому звук эмулятора начинается на 40 мс
+позже.</p>
+<p>Снимки бывают двух видов:</p>
+<ul>
+<li>Файл .sna — снимок памяти ZX Spectrum 128. Его открывает эмулятор ZX Spectrum.</li>
+<li>Файл .tap — запись ленты. На ней строка Бейсика, загрузчик и блоки памяти. Её загружает пункт Tape Loader
+в меню ZX Spectrum 128.</li>
+</ul>
+<p>После загрузки бордюр становится синим. ZX Spectrum читает фразу, молчит одну секунду и читает её снова.
+Остановить его можно только сбросом.</p>
+<p>Я проверил каждый файл .tap двумя способами:</p>
+<ol>
+<li>Программа на Python проверила контрольные суммы всех блоков, строку Бейсика, код загрузчика и его таблицу
+блоков. Блоки содержат те же байты, что снимок .sna. Байты, которых нет в файле .tap, в снимке равны нулю.</li>
+<li>Эмулятор ZEsarUX 13.0 загрузил каждый файл .tap как сигнал с ленты. Он сбросил ZX Spectrum 128 и выбрал пункт
+Tape Loader. ПЗУ прочитало каждый блок из сигнала. Загрузчик дошёл до начала проигрывателя. Затем эмулятор
+Z80 выполнил проигрыватель из загруженной памяти. Каждый код громкости снова совпал с моделью.</li>
+</ol>
+<p>Загруженная память в банках 0, 1, 2, 3, 4 и 6 отличается от снимка .sna не больше чем в 179 байтах.
+Этих байтов нет в файле .tap, и в снимке они равны нулю. ПЗУ ZX Spectrum 128 при сбросе обнуляет память.
+Свои данные оно оставляет в банках 5 и 7 и в конце банка 0, начиная с адреса #FF25. Это я проверил в эмуляторе
+ZEsarUX. Отличия не меняют звук, потому что звук из загруженной памяти совпал с моделью. Банки 5 и 7
+проигрыватель не использует.</p>
+<p>Ограничения:</p>
+<ul>
+<li>Я запускал проигрыватели только в эмуляторах. На настоящем ZX Spectrum они не проверены.</li>
+<li>Пока проигрыватель говорит, прерывания выключены. Поэтому клавиатура не работает.</li>
+<li>Я написал проигрыватели для ZX Spectrum 128 и +2. На Pentagon они должны работать. Это не проверено.
+На +2A и +3 проигрыватель кадров не переключает банки, потому что там его команда попадает в другой порт.</li>
+<li>Поток кадров длиннее трёх банков (196.6 с) занял бы банки 1, 3 и 7. На ZX Spectrum 128 и +2 эти банки
+медленнее остальных. Чтение потока из них может занять до 6 тактов дольше. Тогда шаг 456 тактов нарушится. Все
+фразы на этой странице занимают не больше двух банков.</li>
+</ul>
+<h3>«Hello from the ZX Spectrum.»</h3>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>ryan</th><th>ljspeech</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_hello_ryan_dac.mp3"></audio><div class="under">1.5 с</div></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_dac.mp3"></audio><div class="under">1.8 с</div></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/speech_hello_ryan_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_sam.mp3"></audio></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_hello_ryan_frames.mp3"></audio><div class="under">370 байт, 245 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_frames.mp3"></audio><div class="under">445 байт, 247 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_hello_ryan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_hello_ryan_frames.sna" download>.sna</a> · <a href="spectrum/speech_hello_ryan_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_hello_ljspeech_frames.sna" download>.sna</a> · <a href="spectrum/speech_hello_ljspeech_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_hello_ryan_book.mp3"></audio><div class="under">112 байт, 74 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_book.mp3"></audio><div class="under">123 байт, 68 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_hello_ryan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_hello_ryan_book.sna" download>.sna</a> · <a href="spectrum/speech_hello_ryan_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_hello_ljspeech_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_hello_ljspeech_book.sna" download>.sna</a> · <a href="spectrum/speech_hello_ljspeech_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>«Welcome, adventurer. You are standing in a dark room. There is a door to the north.»</h3>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>ryan</th><th>ljspeech</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_game_ryan_dac.mp3"></audio><div class="under">4.0 с</div></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_dac.mp3"></audio><div class="under">4.4 с</div></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/speech_game_ryan_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_sam.mp3"></audio></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_game_ryan_frames.mp3"></audio><div class="under">1005 байт, 249 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_frames.mp3"></audio><div class="under">1090 байт, 248 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_game_ryan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_game_ryan_frames.sna" download>.sna</a> · <a href="spectrum/speech_game_ryan_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_game_ljspeech_frames.sna" download>.sna</a> · <a href="spectrum/speech_game_ljspeech_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_game_ryan_book.mp3"></audio><div class="under">288 байт, 71 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_book.mp3"></audio><div class="under">282 байт, 64 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_game_ryan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_game_ryan_book.sna" download>.sna</a> · <a href="spectrum/speech_game_ryan_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_game_ljspeech_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_game_ljspeech_book.sna" download>.sna</a> · <a href="spectrum/speech_game_ljspeech_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>«The quick brown fox jumps over the lazy dog.»</h3>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>ryan</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_dac.mp3"></audio><div class="under">2.2 с</div></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_sam.mp3"></audio></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_frames.mp3"></audio><div class="under">550 байт, 247 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_pangram_ryan_frames.sna" download>.sna</a> · <a href="spectrum/speech_pangram_ryan_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_book.mp3"></audio><div class="under">168 байт, 75 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_pangram_ryan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_pangram_ryan_book.sna" download>.sna</a> · <a href="spectrum/speech_pangram_ryan_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>Длинный текст, английский</h3>
+<p>The old lighthouse stood at the end of a narrow stone pier, and every evening the keeper climbed the spiral stairs to light the lamp. He carried a small brass can of oil, a clean cloth, and a box of matches in the pocket of his coat. The wind came in from the sea and pushed against the windows, and the glass hummed with a low and steady sound. Far below, the waves broke on the rocks and pulled back again, over and over, as they had done for hundreds of years. When the lamp was lit, the keeper wiped the lens until it was bright, and then he sat down in a wooden chair to watch the ships. Some were fishing boats on their way home, with gulls following close behind them. Others were large cargo ships that moved slowly along the horizon, their lights blinking red and green in the dark. The keeper wrote the name of each ship in a thick book with a blue cover. Late at night, when the sea was calm, he made a cup of tea and listened to the radio. In the morning he put out the lamp, closed the heavy door, and walked back along the pier to the village, where the bakery was just opening and the streets smelled of fresh bread. He bought a warm loaf and a jar of honey, and he talked for a while with the baker about the weather and the price of flour. Then he went home to his small cottage near the harbour, fed the grey cat that waited on the step, and slept until the early afternoon. In the winter the storms were long and loud, and sometimes the waves reached the top of the pier and covered the stones with white foam. On those nights the keeper did not sleep at all. He kept the lamp burning, he listened to the wind, and he watched the dark water for any boat that might need help on its way to the safe harbour.</p>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>ryan</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_long_ryan_dac.mp3"></audio><div class="under">77.7 с</div></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/speech_long_ryan_sam.mp3"></audio></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_long_ryan_frames.mp3"></audio><div class="under">19410 байт, 250 Б/с, банки 0, 4</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_long_ryan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_long_ryan_frames.sna" download>.sna</a> · <a href="spectrum/speech_long_ryan_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_long_ryan_book.mp3"></audio><div class="under">5461 байт, 70 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_long_ryan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_long_ryan_book.sna" download>.sna</a> · <a href="spectrum/speech_long_ryan_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>«Привет! Как у тебя дела сегодня?»</h3>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>denis</th><th>dmitri</th><th>irina</th><th>ruslan</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_ru_hello_denis_dac.mp3"></audio><div class="under">2.9 с</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_dmitri_dac.mp3"></audio><div class="under">2.5 с</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_irina_dac.mp3"></audio><div class="under">2.3 с</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_ruslan_dac.mp3"></audio><div class="under">2.1 с</div></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_ru_hello_denis_frames.mp3"></audio><div class="under">710 байт, 249 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_dmitri_frames.mp3"></audio><div class="under">630 байт, 248 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_irina_frames.mp3"></audio><div class="under">560 байт, 247 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_ruslan_frames.mp3"></audio><div class="under">525 байт, 248 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_hello_denis_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_denis_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_denis_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_dmitri_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_dmitri_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_dmitri_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_irina_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_irina_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_irina_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_ruslan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_ruslan_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_ruslan_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_ru_hello_denis_book.mp3"></audio><div class="under">150 байт, 53 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_dmitri_book.mp3"></audio><div class="under">137 байт, 54 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_irina_book.mp3"></audio><div class="under">140 байт, 62 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_hello_ruslan_book.mp3"></audio><div class="under">144 байт, 68 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_hello_denis_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_denis_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_denis_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_dmitri_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_dmitri_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_dmitri_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_irina_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_irina_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_irina_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_hello_ruslan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_hello_ruslan_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_hello_ruslan_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>«Внимание! Враг у ворот крепости. Возьми меч и защищай город.»</h3>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>denis</th><th>dmitri</th><th>irina</th><th>ruslan</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_ru_game_denis_dac.mp3"></audio><div class="under">5.3 с</div></td><td><audio controls preload="none" src="audio/speech_ru_game_dmitri_dac.mp3"></audio><div class="under">4.8 с</div></td><td><audio controls preload="none" src="audio/speech_ru_game_irina_dac.mp3"></audio><div class="under">5.1 с</div></td><td><audio controls preload="none" src="audio/speech_ru_game_ruslan_dac.mp3"></audio><div class="under">4.2 с</div></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_ru_game_denis_frames.mp3"></audio><div class="under">1315 байт, 249 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_dmitri_frames.mp3"></audio><div class="under">1205 байт, 249 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_irina_frames.mp3"></audio><div class="under">1260 байт, 249 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_ruslan_frames.mp3"></audio><div class="under">1050 байт, 249 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_game_denis_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_denis_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_denis_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_dmitri_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_dmitri_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_dmitri_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_irina_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_irina_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_irina_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_ruslan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_ruslan_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_ruslan_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_ru_game_denis_book.mp3"></audio><div class="under">286 байт, 54 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_dmitri_book.mp3"></audio><div class="under">271 байт, 56 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_irina_book.mp3"></audio><div class="under">275 байт, 54 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_game_ruslan_book.mp3"></audio><div class="under">268 байт, 64 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_game_denis_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_denis_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_denis_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_dmitri_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_dmitri_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_dmitri_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_irina_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_irina_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_irina_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_game_ruslan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_game_ruslan_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_game_ruslan_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h3>Длинный текст, русский</h3>
+<p>Старый маяк стоял на краю узкого каменного мола. Каждый вечер смотритель поднимался по винтовой лестнице и зажигал лампу. Он нёс с собой маленькую медную маслёнку, чистую тряпку и коробок спичек. С моря дул холодный ветер, и стёкла тихо гудели. Внизу волны разбивались о камни и снова уходили назад. Когда лампа загоралась, смотритель протирал линзу, пока она не начинала блестеть. Потом он садился на деревянный стул и смотрел на корабли. Одни были рыбацкими лодками, которые возвращались домой, и за ними летели чайки. Другие были большими грузовыми судами. Они медленно шли вдоль горизонта, и их огни мигали в темноте красным и зелёным светом. Поздно ночью, когда море успокаивалось, он заваривал чай и слушал радио. Утром он гасил лампу, закрывал тяжёлую дверь и шёл по молу обратно в посёлок. Там уже открывалась пекарня, и на улицах пахло свежим хлебом. Он покупал тёплый батон и банку мёда и немного говорил с пекарем о погоде. Потом он возвращался в свой маленький дом у гавани, кормил серого кота, который ждал его на крыльце, и спал до обеда. Зимой штормы были долгими и громкими. Иногда волны поднимались до верха мола и покрывали камни белой пеной. В такие ночи смотритель совсем не спал. Он следил за лампой, слушал ветер и смотрел на тёмную воду, чтобы вовремя заметить лодку, которой нужна помощь на пути к тихой гавани.</p>
+<div class="scroll players"><table>
+<tr><th>версия</th><th>denis</th><th>dmitri</th><th>irina</th><th>ruslan</th></tr>
+<tr><td>запись Piper</td><td><audio controls preload="none" src="audio/speech_ru_long_denis_dac.mp3"></audio><div class="under">86.7 с</div></td><td><audio controls preload="none" src="audio/speech_ru_long_dmitri_dac.mp3"></audio><div class="under">77.1 с</div></td><td><audio controls preload="none" src="audio/speech_ru_long_irina_dac.mp3"></audio><div class="under">95.0 с</div></td><td><audio controls preload="none" src="audio/speech_ru_long_ruslan_dac.mp3"></audio><div class="under">74.7 с</div></td></tr>
+<tr><td>проигрыватель кадров, модель</td><td><audio controls preload="none" src="audio/speech_ru_long_denis_frames.mp3"></audio><div class="under">21675 байт, 250 Б/с, банки 0, 4</div></td><td><audio controls preload="none" src="audio/speech_ru_long_dmitri_frames.mp3"></audio><div class="under">19280 байт, 250 Б/с, банки 0, 4</div></td><td><audio controls preload="none" src="audio/speech_ru_long_irina_frames.mp3"></audio><div class="under">23740 байт, 250 Б/с, банки 0, 4</div></td><td><audio controls preload="none" src="audio/speech_ru_long_ruslan_frames.mp3"></audio><div class="under">18665 байт, 250 Б/с, банки 0, 4</div></td></tr>
+<tr><td>проигрыватель кадров, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_long_denis_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_denis_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_denis_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_dmitri_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_dmitri_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_dmitri_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_irina_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_irina_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_irina_frames.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_ruslan_frames_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_ruslan_frames.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_ruslan_frames.tap" download>.tap</a></div></td></tr>
+<tr><td>проигрыватель книги состояний, модель</td><td><audio controls preload="none" src="audio/speech_ru_long_denis_book.mp3"></audio><div class="under">5592 байт, 64 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_long_dmitri_book.mp3"></audio><div class="under">5308 байт, 69 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_long_irina_book.mp3"></audio><div class="under">5613 байт, 59 Б/с, банк 0</div></td><td><audio controls preload="none" src="audio/speech_ru_long_ruslan_book.mp3"></audio><div class="under">5282 байт, 71 Б/с, банк 0</div></td></tr>
+<tr><td>проигрыватель книги состояний, эмулятор Z80</td><td><audio controls preload="none" src="audio/speech_ru_long_denis_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_denis_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_denis_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_dmitri_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_dmitri_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_dmitri_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_irina_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_irina_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_irina_book.tap" download>.tap</a></div></td><td><audio controls preload="none" src="audio/speech_ru_long_ruslan_book_z80.mp3"></audio><div class="under"><a href="spectrum/speech_ru_long_ruslan_book.sna" download>.sna</a> · <a href="spectrum/speech_ru_long_ruslan_book.tap" download>.tap</a></div></td></tr>
+</table></div>
+<h2>Тестовые предложения опыта</h2>
+<p>Эти записи сохранил опыт, по которому построена таблица разборчивости. Для каждого голоса это три тестовых предложения. Книгу состояний для прослушивания опыт выбрал по наибольшей доле слов среди книг из 64, 256 и 1024 записей с тремя или четырьмя записями на фонему. У части голосов это книга с четырьмя записями на фонему. Проигрыватель использует книгу с тремя записями на фонему.</p>
+<h3>ryan (en_US-ryan-medium)</h3>
+<ol><li>Author of the danger trail, Philip Steels, etc.</li><li>I have no idea, replied Philip.</li><li>I suppose you picked that lingo up among the Indians.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_sam.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_1_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_2_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ryan-medium_3_b1024s3.mp3"></audio></td></tr>
+</table></div>
+<h3>ljspeech (en_US-ljspeech-medium)</h3>
+<ol><li>Author of the danger trail, Philip Steels, etc.</li><li>I have no idea, replied Philip.</li><li>I suppose you picked that lingo up among the Indians.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>SAM</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_sam.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_sam.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 4 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_1_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_2_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_en_US-ljspeech-medium_3_b1024s4.mp3"></audio></td></tr>
+</table></div>
+<h3>denis (ru_RU-denis-medium)</h3>
+<ol><li>А Ассамблея — то есть мы — должна получать и рассматривать его.</li><li>Братья должны были проехать через лес, чтобы подъехать к лугам.</li><li>Вдруг сырный дух Лису остановил: Лисица видит сыр, — Лисицу сыр пленил.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 4 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_1_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_2_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-denis-medium_3_b1024s4.mp3"></audio></td></tr>
+</table></div>
+<h3>dmitri (ru_RU-dmitri-medium)</h3>
+<ol><li>А Ассамблея — то есть мы — должна получать и рассматривать его.</li><li>Братья должны были проехать через лес, чтобы подъехать к лугам.</li><li>Вдруг сырный дух Лису остановил: Лисица видит сыр, — Лисицу сыр пленил.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_1_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_2_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-dmitri-medium_3_b1024s3.mp3"></audio></td></tr>
+</table></div>
+<h3>irina (ru_RU-irina-medium)</h3>
+<ol><li>А Ассамблея — то есть мы — должна получать и рассматривать его.</li><li>Братья должны были проехать через лес, чтобы подъехать к лугам.</li><li>Вдруг сырный дух Лису остановил: Лисица видит сыр, — Лисицу сыр пленил.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 4 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_1_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_2_b1024s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-irina-medium_3_b1024s4.mp3"></audio></td></tr>
+</table></div>
+<h3>ruslan (ru_RU-ruslan-medium)</h3>
+<ol><li>А Ассамблея — то есть мы — должна получать и рассматривать его.</li><li>Братья должны были проехать через лес, чтобы подъехать к лугам.</li><li>Вдруг сырный дух Лису остановил: Лисица видит сыр, — Лисицу сыр пленил.</li></ol>
+<div class="scroll players"><table>
+<tr><th>строка</th><th>предложение 1</th><th>предложение 2</th><th>предложение 3</th></tr>
+<tr><td>запись Piper, PCM 4 бита</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_1_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_2_dac.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_3_dac.mp3"></audio></td></tr>
+<tr><td>поток кадров</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_1_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_2_formant.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_3_formant.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 1</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_1_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_2_v1s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_3_v1s4.mp3"></audio></td></tr>
+<tr><td>таблица фонем, вариантов на фонему: 16</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_1_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_2_v16s4.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_3_v16s4.mp3"></audio></td></tr>
+<tr><td>книга состояний из 1024 записей, до 3 записей на фонему</td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_1_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_2_b1024s3.mp3"></audio></td><td><audio controls preload="none" src="audio/exp_phoneme_ru_RU-ruslan-medium_3_b1024s3.mp3"></audio></td></tr>
+</table></div>
+<script>
+document.addEventListener('play', e => {
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
+}, true);
+</script>
+</main>
+</body>
+</html>

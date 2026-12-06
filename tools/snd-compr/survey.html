@@ -63,7 +63,7 @@ audio { height: 32px; width: 240px; display: block; }
 td audio { width: 200px; }
 .players td audio { width: 170px; }
 tr.group td { font-weight: 600; padding-top: 14px; }
-.stoi { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.stoi, .under { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line);
        margin: 0 -16px 16px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -77,7 +77,7 @@ tr.group td { font-weight: 600; padding-top: 14px; }
 </style>
 </head>
 <body>
-<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html" aria-current="page">Обзор кодеков связи</a><a href="synthesis.html">Обзор синтезаторов речи</a></nav>
+<nav><a href="index.html">Сравнение</a><a href="ladder.html">Частоты PCM</a><a href="processing.html">Обработка речи</a><a href="speech.html">Синтезатор речи</a><a href="report.html">Отчёт</a><a href="codecs.html">Кодеки</a><a href="metrics.html">Метрики</a><a href="music.html">Музыка</a><a href="survey.html" aria-current="page">Обзор кодеков связи</a><a href="synthesis.html">Обзор синтезаторов речи</a></nav>
 <main class="text">
 <h1>Обзор речевых кодеков связи: битрейт, качество, разборчивость, сложность декодера</h1>
 <p>В этом документе я собрал опубликованные числа о речевых кодеках, которые
