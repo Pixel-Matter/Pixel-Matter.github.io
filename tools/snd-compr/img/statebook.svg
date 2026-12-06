@@ -33,9 +33,9 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 }
 </style>
 <rect class="surface" width="860" height="350"/>
-<g transform="translate(40 8)"><line class="line signal" stroke-dasharray="5 4" x1="0" y1="6" x2="22" y2="6"/><text x="28" y="10">граница фонемы у Piper</text></g>
-<g transform="translate(224.8 8)"><line class="line output" x1="0" y1="6" x2="22" y2="6"/><text x="28" y="10">граница после округления до кадра</text></g>
-<g transform="translate(480.0 8)"><rect class="heat" fill-opacity="0.2" width="22" height="12"/><text x="28" y="10">окно анализа одного кадра, 30 мс</text></g>
+<g transform="translate(40 8)"><line class="line signal" stroke-dasharray="5 4" x1="0" y1="6" x2="22" y2="6"/><text x="28" y="10">граница фонемы по Piper</text></g>
+<g transform="translate(231.20000000000002 8)"><line class="line output" x1="0" y1="6" x2="22" y2="6"/><text x="28" y="10">та же граница после округления до границы кадра</text></g>
+<g transform="translate(576.0 8)"><rect class="heat" fill-opacity="0.2" width="22" height="12"/><text x="28" y="10">окно анализа одного кадра, 30 мс</text></g>
 <text x="40" y="45">запись Piper, голос ru_RU-dmitri-medium: слово «слово» из предложения «А теперь слово имеет уважаемый посол Алжира.»</text>
 <line class="grid" x1="40.0" y1="74" x2="40.0" y2="184"/>
 <line class="grid" x1="90.5" y1="74" x2="90.5" y2="184"/>
@@ -89,7 +89,7 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 <line class="axis" x1="747.0" y1="184" x2="747.0" y2="188"/><text class="muted" x="747.0" y="201" text-anchor="middle">280</text>
 <line class="axis" x1="797.5" y1="184" x2="797.5" y2="188"/><text class="muted" x="797.5" y="201" text-anchor="middle">300</text>
 <text class="muted" x="848" y="201" text-anchor="end">мс</text>
-<text x="40" y="225">фонемы Piper; деления — шаг Piper: 256 отсчётов при 22050 Гц, 11.6 мс</text>
+<text x="40" y="225">фонемы по Piper; деления под клетками — шаг времени Piper: 256 отсчётов при 22050 Гц, 11.6 мс</text>
 <rect class="cell" x="40.0" y="232" width="41.9" height="20"/>
 <text class="code" x="61.0" y="246" text-anchor="middle">_</text>
 <rect class="cell" x="81.9" y="232" width="117.3" height="20"/>
@@ -138,7 +138,7 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 <line class="arc" x1="785.5" y1="252" x2="785.5" y2="257"/>
 <line class="arc" x1="814.8" y1="252" x2="814.8" y2="257"/>
 <line class="arc" x1="844.1" y1="252" x2="844.1" y2="257"/>
-<text x="40" y="273">кадры по 20 мс: каждый кадр целиком принадлежит одной фонеме</text>
+<text x="40" y="273">кадры по 20 мс: какой фонеме кодер отдал каждый кадр</text>
 <rect class="cell" x="40.0" y="280" width="50.5" height="20"/>
 <text class="code" x="65.2" y="294" text-anchor="middle">_</text>
 <rect class="cell" x="90.5" y="280" width="50.5" height="20"/>
@@ -177,7 +177,7 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 <line class="line output" x1="595.5" y1="280" x2="595.5" y2="300"/>
 <line class="line output" x1="747.0" y1="280" x2="747.0" y2="300"/>
 <line class="line output" x1="797.5" y1="280" x2="797.5" y2="300"/>
-<text x="40" y="321">состояние, которое играет кадр: «2 из 3» — второе из трёх состояний фонемы; у фонемы из d кадров min(3, d) состояний</text>
+<text x="40" y="321">какое состояние фонемы играет каждый кадр: «2 из 3» — второе из трёх; фонема из d кадров играет min(3, d) состояний</text>
 <rect class="cell" x="40.0" y="328" width="50.5" height="20"/>
 <text class="code" x="65.2" y="342" text-anchor="middle">3 из 3</text>
 <rect class="cell" x="90.5" y="328" width="50.5" height="20"/>
