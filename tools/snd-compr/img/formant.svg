@@ -81,7 +81,7 @@ text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #19191
 <rect class="cell" x="40.0" y="350" width="385.3" height="20"/>
 <text class="code" x="232.6" y="364" text-anchor="middle">период 36, шаги фазы 31 и 8, амплитуды 14 и 13, шум 8</text>
 <rect class="cell" x="425.3" y="350" width="422.7" height="20"/>
-<text class="code" x="636.6" y="364" text-anchor="middle">период 36, шаги фазы 9 и 24, амплитуды 14 и 13, шум 5</text>
+<text class="code" x="636.6" y="364" text-anchor="middle">период 36, шаги фазы 9 и 24, амплитуды 14 и 13, шум 6</text>
 <text x="40" y="391">генератор 1: значение из таблицы синуса; шаг фазы задаёт частоту, номер амплитуды — амплитуду</text>
 <line class="grid" x1="40" y1="454.0" x2="848" y2="454.0"/><text class="muted" x="34" y="458.0" text-anchor="end">0</text>
 <line class="grid" x1="40" y1="402.0" x2="848" y2="402.0"/><text class="muted" x="34" y="406.0" text-anchor="end">89</text>
