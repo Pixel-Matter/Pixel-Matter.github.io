@@ -1084,23 +1084,86 @@ LPC-вокодеру и к табличным генераторам через 
 </code></pre>
 <pre><code class="language-bash">python tools/site.py
 </code></pre>
+<p>Этих команд хватает для всех страниц, кроме страницы «Синтезатор речи». Для неё
+нужны дополнительные программы и голоса синтезатора речи Piper. Порядок
+действий:</p>
+<ol>
+<li>
+<p>Установить пакет <code>z80</code> для Python. Это эмулятор процессора Z80. В файле
+<code>requirements.txt</code> его нет.</p>
+<pre><code class="language-bash">pip install z80
+</code></pre>
+</li>
+<li>
+<p>Установить ассемблер sjasmplus и эмулятор ZX Spectrum ZEsarUX.</p>
+</li>
+<li>
+<p>Скачать в папку <code>voices/</code> шесть голосов Piper: <code>en_US-ryan-medium</code>,
+<code>en_US-ljspeech-medium</code>, <code>ru_RU-denis-medium</code>, <code>ru_RU-dmitri-medium</code>,
+<code>ru_RU-irina-medium</code> и <code>ru_RU-ruslan-medium</code>.</p>
+<pre><code class="language-bash">python -m piper_tts.download_voices --data-dir voices ГОЛОС
+</code></pre>
+</li>
+<li>
+<p>Включить в каждом голосе вывод длительностей фонем.</p>
+<pre><code class="language-bash">python -m piper_tts.patch_voice_with_alignment voices/ГОЛОС.onnx
+</code></pre>
+</li>
+<li>
+<p>Собрать перенос синтезатора SAM на язык C в файл <code>voices/sam</code>.</p>
+<pre><code class="language-bash">git clone https://github.com/s-macke/SAM &amp;&amp; cc -Os -w -o voices/sam SAM/src/*.c
+</code></pre>
+</li>
+<li>
+<p>Запустить эксперимент для каждого из шести голосов.</p>
+<pre><code class="language-bash">python tools/exp_phoneme.py ГОЛОС
+</code></pre>
+</li>
+<li>
+<p>Запустить <code>python tools/phrases.py</code>.</p>
+</li>
+<li>
+<p>Запустить <code>python tools/site.py</code>.</p>
+</li>
+</ol>
+<p>Программа <code>tools/figures.py</code> берёт запись для рисунка книги состояний из папки
+<code>cache/</code>. Эту папку заполняет действие 6 для голоса <code>ru_RU-dmitri-medium</code>.
+Поэтому <code>tools/figures.py</code> нужно запускать после действия 6.</p>
+<p>Piper добавляет в звук случайный шум. Поэтому новая запись того же текста
+отличается от прежней, и числа страницы «Синтезатор речи» при новом запуске
+могут измениться. Записи Piper лежат в папке <code>cache/</code>, в репозитории её нет.</p>
 <p>Что делает каждая программа:</p>
 <ul>
-<li><code>tools/bench.py</code> считает все наборы записей или только названные (<code>speech</code>,
+<li>
+<p><code>tools/fetch_samples.py</code> скачивает открытые записи речи и музыки и вырезает
+из них фрагменты в папку <code>samples/</code>. Фрагменты, которые уже есть в папке,
+программа оставляет. Все фрагменты уже лежат в репозитории, поэтому для
+остальных программ этот запуск не нужен.</p>
+</li>
+<li>
+<p><code>tools/bench.py</code> считает все наборы записей или только названные (<code>speech</code>,
 <code>piano</code>, <code>band</code>). Программа пишет <code>results/&lt;набор&gt;.json</code> и файлы MP3 в
-<code>site/audio/</code>.</li>
-<li><code>tools/report.py</code> собирает <code>results/results.md</code>.</li>
-<li><code>tools/rate_ladder.py</code> готовит файлы для страницы «Частоты PCM». На этой
+<code>site/audio/</code>.</p>
+</li>
+<li>
+<p><code>tools/report.py</code> собирает <code>results/results.md</code>.</p>
+</li>
+<li>
+<p><code>tools/rate_ladder.py</code> готовит файлы для страницы «Частоты PCM». На этой
 странице семь записей выведены как PCM 4 бита в двух подготовках на четырёх
 частотах дискретизации. Программа пишет <code>results/ladder.json</code> и файлы MP3 в
-<code>site/audio/</code>.</li>
-<li><code>tools/speech_processing.py</code> готовит файлы для страницы «Обработка речи». На
+<code>site/audio/</code>.</p>
+</li>
+<li>
+<p><code>tools/speech_processing.py</code> готовит файлы для страницы «Обработка речи». На
 этой странице кодер обрабатывает речь перед квантованием: срезает низкие
 частоты, поднимает верхние частоты, выравнивает громкость, сжимает
 динамический диапазон и ограничивает пики. Программа добавляет шаги по одному
 и выводит результат через PCM 4 бита и два кодека VQ. Она пишет
-<code>results/processing.json</code> и файлы MP3 в <code>site/audio/</code>.</li>
-<li><code>tools/phrases.py</code> готовит файлы для страницы «Синтезатор речи». На этой
+<code>results/processing.json</code> и файлы MP3 в <code>site/audio/</code>.</p>
+</li>
+<li>
+<p><code>tools/phrases.py</code> готовит файлы для страницы «Синтезатор речи». На этой
 странице декодер табличных генераторов через ЦАП произносит фразы на ZX
 Spectrum 128. Синтезатор речи Piper читает каждую фразу английскими или
 русскими голосами на большом компьютере. Из каждой записи Piper программа
@@ -1110,31 +1173,107 @@ Spectrum 128. Синтезатор речи Piper читает каждую фр
 памяти она запускает в эмуляторе процессора Z80 и сравнивает коды громкости с
 моделью декодера на Python. Каждый файл .tap она загружает как сигнал с ленты
 в эмуляторе ZX Spectrum ZEsarUX. Программа пишет <code>results/phrases.json</code>, файлы
-MP3 в <code>site/audio/</code> и файлы для ZX Spectrum в <code>site/spectrum/</code>.</li>
-<li><code>tools/figures.py</code> рисует схемы работы кодеков в <code>docs/img/</code>.</li>
-<li><code>z80/check.py</code> собирает декодер табличных генераторов через ЦАП
+MP3 в <code>site/audio/</code> и файлы для ZX Spectrum в <code>site/spectrum/</code>.</p>
+</li>
+<li>
+<p><code>tools/exp_phoneme.py ГОЛОС</code> — эксперимент, который измеряет разборчивость
+для страницы «Синтезатор речи». Голос Piper читает 1128 предложений:
+английский голос читает набор CMU ARCTIC, русский голос читает предложения из
+набора Mozilla Common Voice. Из них 60 предложений тестовые. На остальных
+предложениях кодер обучает книги состояний и таблицы фонем. На тестовых
+предложениях программа измеряет STOI и долю слов, которые верно распознаёт
+распознаватель речи Whisper. Программа пишет
+<code>results/exp/phoneme_&lt;голос&gt;.json</code> и файлы MP3 трёх тестовых предложений в
+<code>site/audio/</code>. Записи Piper и их анализ она хранит в папке <code>cache/</code>.</p>
+</li>
+<li>
+<p><code>tools/speak.py &quot;ТЕКСТ&quot; [ГОЛОС] [ИМЯ]</code> превращает текст в звук декодера
+табличных генераторов без ZX Spectrum. Piper читает текст, кодер делает
+поток, модель декодера на Python вычисляет звук. Программа пишет в
+<code>site/audio/</code> до четырёх файлов MP3: поток книги состояний, поток кадров,
+запись Piper без сжатия и тот же текст в чтении SAM. Файл SAM она пишет
+только для английского текста. Книгу состояний голоса программа обучает один
+раз на 400 предложениях и хранит в папке <code>cache/books/</code>.</p>
+</li>
+<li>
+<p><code>tools/spectrum.py &quot;ТЕКСТ&quot; [ГОЛОС] [ИМЯ] [frames]</code> делает проигрыватель одной
+фразы для ZX Spectrum 128. Программа пишет снимок памяти .sna и образ ленты
+.tap в <code>site/spectrum/</code>. Затем она запускает снимок памяти в эмуляторе
+процессора Z80 и сравнивает каждый код громкости с моделью декодера на
+Python. Звук эмулятора и звук модели декодера она пишет в <code>site/audio/</code>. С
+параметром <code>frames</code> получается проигрыватель кадров, без него получается
+проигрыватель книги состояний. Программа <code>tools/phrases.py</code> делает то же
+самое для всех фраз страницы.</p>
+</li>
+<li>
+<p><code>tools/figures.py</code> рисует схемы работы кодеков в <code>docs/img/</code>.</p>
+</li>
+<li>
+<p><code>z80/check.py</code> собирает декодер табличных генераторов через ЦАП
 (<code>z80/formant.asm</code>) и запускает его в эмуляторе процессора Z80. Программа
 проверяет, что между двумя отсчётами проходит одно и то же число тактов. Она
-сравнивает каждый код громкости с моделью декодера на Python.</li>
-<li><code>tools/site.py</code> собирает страницы в <code>site/</code>. Для выкладки содержимое <code>site/</code>
+сравнивает каждый код громкости с моделью декодера на Python.</p>
+</li>
+<li>
+<p><code>z80/zx.py</code> — общий модуль программ <code>z80/check.py</code>, <code>tools/spectrum.py</code> и
+<code>tools/phrases.py</code>. Отдельно он не запускается. Модуль собирает
+<code>z80/formant.asm</code> ассемблером sjasmplus в снимок памяти .sna и образ ленты
+.tap. Он запускает снимок памяти в эмуляторе процессора Z80 и сохраняет
+каждое значение, которое декодер записал в регистры AY. Он проверяет
+содержимое файла .tap и загружает этот файл в эмуляторе ZEsarUX.</p>
+</li>
+<li>
+<p><code>tools/site.py</code> собирает страницы в <code>site/</code>. Для выкладки содержимое <code>site/</code>
 копируется в <code>tools/snd-compr/</code> в репозитории сайта
 (Pixel-Matter/Pixel-Matter.github.io). Команда <code>tools/site.py --head ФАЙЛ</code>
-вставляет в страницы файл <code>_includes/head-custom.html</code> этого репозитория.</li>
-<li><code>tools/lossless_bound.py</code> печатает энтропию и результат LZMA для 4-битного
-потока.</li>
-<li><code>tools/exp_preemphasis.py</code> и <code>tools/exp_noise.py</code> — эксперименты с подъёмом
-верхних частот и с записью для глухих участков.</li>
-<li><code>tools/exp_channels.py</code> — эксперимент со шкалами из нескольких каналов AY.</li>
-<li><code>tools/exp_aysynth.py</code> — эксперимент с вариантами канала A в синтезаторе на
+вставляет в страницы файл <code>_includes/head-custom.html</code> этого репозитория.</p>
+</li>
+<li>
+<p><code>tools/lossless_bound.py</code> печатает энтропию и результат LZMA для 4-битного
+потока.</p>
+</li>
+<li>
+<p><code>tools/exp_preemphasis.py</code> и <code>tools/exp_noise.py</code> — эксперименты с подъёмом
+верхних частот и с записью для глухих участков.</p>
+</li>
+<li>
+<p><code>tools/exp_channels.py</code> — эксперимент со шкалами из нескольких каналов AY.</p>
+</li>
+<li>
+<p><code>tools/exp_aysynth.py</code> — эксперимент с вариантами канала A в синтезаторе на
 генераторах AY: какие формы огибающей различаются и что даёт каждый вариант
-канала A на речи и на музыке.</li>
-<li><code>tools/spectrum_anchors.py</code> печатает опорные значения спектрального
-расстояния для речи и музыки.</li>
-<li><code>tools/stoi_anchors.py</code> печатает STOI для каждой стадии подготовки сигнала
-без кодека.</li>
-<li><code>tools/aymax_gap.py</code> сравнивает две подготовки PCM 4 бита. Программа печатает
+канала A на речи и на музыке.</p>
+</li>
+<li>
+<p><code>tools/exp_formant.py</code> — эксперимент с табличными генераторами через ЦАП.
+Программа печатает STOI каждой тестовой записи для частот 5186 Гц и 7778 Гц,
+для двух и трёх генераторов, для одного канала и для двух каналов с линейной
+шкалой. Она пишет <code>results/exp/formant.json</code> и файлы MP3 в <code>site/audio/</code>.</p>
+</li>
+<li>
+<p><code>tools/exp_ceiling.py</code> — эксперимент, который показывает, в каких частях речи
+табличные генераторы теряют слова по сравнению с PCM 4 бита на той же
+частоте 7778 Гц. Piper читает 60 предложений из набора CMU ARCTIC. Программа
+берёт одну часть каждого предложения из звука PCM 4 бита, а остальное из
+звука табличных генераторов, или наоборот. Часть — это звонкие кадры, глухие
+кадры или фонемы одного класса. Для каждого такого сочетания программа
+измеряет STOI и долю распознанных слов. Она также проверяет 3 и 4 генератора,
+100 кадров в секунду и два мужских голоса. Программа пишет
+<code>results/exp/ceiling.json</code>.</p>
+</li>
+<li>
+<p><code>tools/spectrum_anchors.py</code> печатает опорные значения спектрального
+расстояния для речи и музыки.</p>
+</li>
+<li>
+<p><code>tools/stoi_anchors.py</code> печатает STOI для каждой стадии подготовки сигнала
+без кодека.</p>
+</li>
+<li>
+<p><code>tools/aymax_gap.py</code> сравнивает две подготовки PCM 4 бита. Программа печатает
 A-SNR относительно исходной записи после каждой стадии подготовки и показывает
-вклад каждой настройки, в которой подготовки отличаются.</li>
+вклад каждой настройки, в которой подготовки отличаются.</p>
+</li>
 </ul>
 <p>Документация:</p>
 <ul>
