@@ -26,5 +26,6 @@ h2 { margin: 2.25rem 0 0.75rem; font-size: 1.5rem; line-height: 1.2; letter-spac
 p, ul { margin: 0 0 1rem; }
 ul { padding-left: 1.25rem; }
 li { margin: 0.375rem 0; break-inside: avoid; }
+code { padding: 0.05em 0.25em; border-radius: 3px; background: var(--code); font: 0.95em ui-monospace, monospace; }
 main a { text-underline-position: from-font; }
 main a:not(:hover) { text-decoration: none; }

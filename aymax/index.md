@@ -24,6 +24,8 @@ Current version is v0.5.
 
 [AYMax Player](https://github.com/ruguevara/aymax-player) builds ZX Spectrum 128K taps from TAYM tracks with the prebuilt AYMax AY engine.
 
+The [Bitphase](https://bitphase.app) chiptune tracker uses it for its native ZX Spectrum `.tap` export: Bitphase writes the tune as TAYM, and the AYMax Player package builds the tape from it.
+
 ## Used in prods
 
 [Atarized by Otomata Labs](https://demozoo.org/music/396811/), 2nd place in Chip MSX competition at Xenium 2026.
