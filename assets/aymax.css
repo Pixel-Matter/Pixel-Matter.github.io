@@ -1,33 +1,42 @@
 /* AYMAX's page: its cover as a header of any width, and the text in two columns under it. */
 
-/* The page's column is as wide as the wordmark, or the window where that is narrow. The waves are at half its scale. */
-:root { --pixel: 4px; --column: calc(256 * var(--pixel)); }
-@media (max-width: 1080px) { :root { --pixel: 3px; } }
-@media (max-width: 810px) { :root { --pixel: 2px; --column: 100%; } }
-@media (max-width: 550px) { :root { --pixel: 1.25px; } }
+/* The page's column is as wide as the wordmark, with room for the PM mark left of it; the waves are at half its scale.
+   In a narrow window the mark is beside the wordmark and the text takes the window. */
+:root { --pixel: 4px; --column: calc(256 * var(--pixel)); --edge: 24px; }
+@media (max-width: 1229px) { :root { --pixel: 3px; } }
+@media (max-width: 969px) { :root { --pixel: 2px; --column: 100%; --edge: 20px; } }
+@media (max-width: 639px) { :root { --pixel: 1.25px; } }
+@media (max-width: 419px) { :root { --pixel: 1px; } }
 
 body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1.6 Inter, system-ui, sans-serif; overflow-wrap: break-word; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* The waves repeat to both sides of the column. */
 header {
-    padding: 24px max(20px, (100% - var(--column)) / 2) calc(var(--pixel) * 66);
+    position: relative; display: flex; align-items: start; gap: 20px;
+    padding: 40px max(var(--edge), (100% - var(--column)) / 2) calc(var(--pixel) * 66);
     background: #000 url(aymax-waves.svg) center bottom calc(var(--pixel) * 6) / calc(630 * var(--pixel)) auto repeat-x;
 }
-header img { display: block; }
-header a { display: block; width: fit-content; }
+header img { display: block; height: auto; }
+header a img { width: calc(26 * min(2px, var(--pixel))); }
 header a:hover { opacity: 0.7; }
-h1 { margin: max(24px, var(--pixel) * 8) 0 0; }
-h1 img { width: calc(256 * var(--pixel)); height: auto; }
+h1 { margin: 0; }
+h1 img { width: calc(256 * var(--pixel)); }
 
-main { max-width: calc(var(--column) + 40px); margin: 0 auto; padding: 2.5rem 20px 4rem; columns: 2 24rem; column-gap: 4rem; }
+main { max-width: calc(var(--column) + 2 * var(--edge)); margin: 0 auto; padding: 2.5rem var(--edge) 4rem; }
 main > :first-child { margin-top: 0; }
-h2 { margin: 2.25rem 0 0.75rem; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; break-after: avoid; }
+h2 { margin: 2.25rem 0 0.75rem; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; }
 p, ul { margin: 0 0 1rem; }
 ul { padding-left: 1.25rem; }
-li { margin: 0.375rem 0; break-inside: avoid; }
+li { margin: 0.375rem 0; }
 code { padding: 0.05em 0.25em; border-radius: 3px; background: var(--code); font: 0.95em ui-monospace, monospace; }
 main a { text-underline-position: from-font; }
 main a:not(:hover) { text-decoration: none; }
-/* Where there are two columns, what it does is in one and the rest in the other. */
-@media (min-width: 1081px) { #tools { margin-top: 0; break-before: column; } }
+
+@media (min-width: 970px) { header a { position: absolute; left: var(--edge); } }
+
+/* What it does is in one column and the rest in the other. */
+@media (min-width: 1230px) {
+    main { columns: 2; column-gap: 4rem; }
+    #tools { margin-top: 0; break-before: column; }
+}
