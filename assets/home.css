@@ -1,31 +1,23 @@
 /* The home page: one framed table of cells that fits a laptop's window, as studio sites were in the early 2000s.
-   The type and colours are pixelmatter.org/uZX's; the labels are in our own ZX Spectrum 6x8. */
-
-@font-face { font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: Inter; src: url(fonts/Inter-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "ZX Spectrum 6x8"; src: url(/fonts/zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); font-display: swap; }
+   base.css has the type and colours; the labels are in our own ZX Spectrum 6x8. */
 
 :root {
-    color-scheme: light dark;
-    --page: #ffffff; --text: #111111; --quiet: #5c5c5c; --accent: #0b6e9e; --line: #111111; --back: #e4e8ec; --hover: #eef6fa;
+    --line: #111111; --back: #e4e8ec; --hover: #eef6fa;
     --pixel: 7px; --width: 1104px; --cover: 189px; --pad: 16px; --size: 13px;
 }
 @media (prefers-color-scheme: dark) {
-    :root { --page: #0f172a; --text: #e2e8f0; --quiet: #94a3b8; --accent: #38bdf8; --line: #475569; --back: #0a101f; --hover: #16213a; }
+    :root { --line: #475569; --back: #0a101f; --hover: #16213a; }
 }
 /* A larger window gets a larger table. */
 @media (min-width: 1320px) and (min-height: 940px) {
     :root { --pixel: 9px; --width: 1296px; --cover: 227px; --pad: 20px; --size: 15px; }
 }
 
-* { box-sizing: border-box; }
-html { text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body {
     display: grid; align-content: center; justify-content: center; grid-template-columns: minmax(0, var(--width));
     min-height: 100vh; margin: 0; padding: 12px; color: var(--text); font: var(--size)/1.5 Inter, system-ui, sans-serif;
     background: var(--back) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cpath fill='%238899aa' fill-opacity='.35' d='M0 3h1v1H0zM1 2h1v1H1zM2 1h1v1H2zM3 0h1v1H3z'/%3E%3C/svg%3E");
 }
-a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The lines are the frame, seen between the cells. */

@@ -1,0 +1,14 @@
+/* The type and colours of pixelmatter.org/uZX, for the pages here that share them. */
+
+@font-face { font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/Inter-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "ZX Spectrum 6x8"; src: url(/fonts/zx-spectrum-6x8/zx-spectrum-6x8.woff2) format("woff2"); font-display: swap; }
+
+:root { color-scheme: light dark; --page: #ffffff; --text: #111111; --quiet: #5c5c5c; --accent: #0b6e9e; --rule: #c8c8c8; --code: #eeeeee; }
+@media (prefers-color-scheme: dark) {
+    :root { --page: #0f172a; --text: #e2e8f0; --quiet: #94a3b8; --accent: #38bdf8; --rule: #334155; --code: #1e293b; }
+}
+
+* { box-sizing: border-box; }
+html { text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+a { color: var(--accent); }
